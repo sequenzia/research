@@ -1,0 +1,50 @@
+# Owner guide
+
+## Prepare a study
+
+This is a public repository. Only grant write and deployment access to the owner. Keep unpublished work in the ignored root `drafts/` directory or outside this checkout. Never put drafts under `public/`, import them into the app or include them in a public pull request. Git ignores do not protect files already tracked.
+
+1. Review the text, citations, image rights and review date locally. MDX can run code, so use trusted source files only.
+2. After approval, put the article in `content/published/`. Use an existing study as a template. The numbers in `<Heading n={1} />` and `<Cite n={1} />` refer to the outline and reference lists, starting at one. Place `<Diagram />` at the figure position.
+3. Add the metadata to [the catalog](lib/catalog.ts) and explicitly import the MDX in [the publication list](lib/publication.ts). Choose a permanent, unique ID such as `sr-005`. Keep it when changing the title or URL so bookmarks and discussion remain attached. Never recycle an ID. Add custom art in [the drawing module](lib/plates.ts).
+4. Review the local build and the Git file list before publishing. The app generates only listed study URLs. The library searches the catalog, including the question, finding, tags, headings and source names. Files in a public commit are public even if the site never displays them.
+
+## Enable private discussions
+
+The public pages work with both environment variables unset. The steps below are for the owner when ready to enable the service.
+
+1. On a dedicated Supabase project, run [the migration](supabase/migrations/202612150001_discussion.sql) once as the database owner in the SQL Editor. Keep `research_private` outside the Data API's exposed schemas. The browser needs access only to the two public tables, subject to [row-level security](https://supabase.com/docs/guides/database/postgres/row-level-security).
+2. In Auth settings, enable email, disable new user sign-ups and anonymous sign-ins, and leave unused providers off. Use [magic links](https://supabase.com/docs/guides/auth/auth-email-passwordless) with the standard confirmation URL template. Sign-in requests use `shouldCreateUser: false`. Having an Auth account alone grants no discussion access.
+3. Set the Site URL to the trusted site origin. In [URL Configuration](https://supabase.com/docs/guides/auth/redirect-urls), allow the exact origins and paths used for sign-in, including `/`, `/saved`, `/about` and published `/studies/<slug>` URLs. For a local test project, use `http://127.0.0.1:3000/**`. Use exact HTTPS URLs for production. Open links on the machine running the preview when testing loopback.
+4. Configure [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp) and a verified sender before inviting anyone outside the Supabase project team. Keep SMTP credentials in Supabase. Check the invitation and magic-link templates and disable tracking that rewrites sign-in links.
+5. Copy `.env.example` to `.env.local` if that file does not exist. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` from the project. Only use the publishable key. Never use a service-role key, secret key or database password in the app. Restart development or rebuild for production after changes. These two public values are bundled at build time.
+6. When ready to send mail, use **Authentication → Users → Invite user** for the owner and each colleague. Use the Auth user UUID from the dashboard to add each member in the SQL Editor. Replace the placeholders before running this statement.
+
+```sql
+insert into public.discussion_members (id, display_name)
+values ('USER_UUID_HERE', 'Display name')
+on conflict (id) do update
+set display_name = excluded.display_name, active = true;
+```
+
+Only active members can read the group’s display names and comments. Display names should be suitable for the group. Sign in again or reload after a membership change. Use **Refresh** in the discussion to load replies. To revoke access without deleting comments, run the following in the SQL Editor.
+
+```sql
+update public.discussion_members set active = false where id = 'USER_UUID_HERE';
+```
+
+The owner has the same comment permissions as other readers. Publishing and membership administration happen outside the website.
+
+## Verify locally without sending email
+
+```sh
+npm run lint
+npm run typecheck
+npm test
+npm run build
+npm run test:browser
+```
+
+- The database tests use an in-memory PostgreSQL instance via PGlite with a test Auth schema. They exercise the migration under separate identities, including revocation, cross-article replies, spoofing and forbidden edits.
+- The browser suite uses installed Google Chrome by default. Alternatively, install Playwright Chromium and set `CHROME_CHANNEL=chromium`. Stop any running development server first. The tests start a production preview on loopback port 3101 and a test development server on 3102. The latter uses a dummy local URL and Playwright intercepts Auth and data requests. No sign-in shortcut ships with the app.
+- For the live check, use a signed-out browser and two separate invited accounts on a phone and laptop. Confirm private content is absent for guests. Post, reply, edit, refresh, change articles and sign out. Check that neither person can edit the other’s text. Revoke one account and confirm its next request cannot read or write. The offline tests do not verify actual mail, redirects or hosted API configuration.

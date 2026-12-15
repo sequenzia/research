@@ -1,0 +1,21 @@
+<Heading n={1} />
+
+A reader asks an assistant to summarize a private document. A chat window accepts the question, shows progress and renders the answer. None of those visible actions tells us who decided whether the reader could open that document.
+
+A team can adopt an existing composer, message history and interactive widgets while making its own decisions about the service behind them. <Cite n={1} />
+
+<Diagram />
+
+With a custom server, the browser sends a request to an application endpoint. The server identifies the reader, checks access and loads the thread. A handler can look up the document, run the agent and stream the response back to the browser. The server also supplies storage for conversation history and, if needed, uploaded files. <Cite n={2} />
+
+<Heading n={2} />
+
+Suppose the agent returns three passages and a button to save one of them. A widget can show each passage alongside its source and let the reader choose. In a custom ChatKit integration, an action from the widget can go back to the server. <Cite n={2} />
+
+The reader might leave that tab open for a week. A colleague could revoke access to the document in the meantime. When the reader eventually presses Save, the server needs to check whether that person can still read the passage and write to the destination. The widget describes a possible action. Its presence alone grants no permission.
+
+<Heading n={3} />
+
+Use two test accounts with different document permissions. Have the first reader open a document, ask a question and return to the thread later. Confirm that the application can restore both the answer and its source.
+
+Next, use the second account to request that same thread. Check the server response as well as the screen. A hidden conversation in the sidebar tells you very little about whether the endpoint enforces access.

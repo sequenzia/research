@@ -1,0 +1,106 @@
+import { expect, test, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+
+const slugs = ["custom-agents", "chatkit", "agent-interfaces", "codex-ecosystem"];
+const excluded = /research-old|august|deprecated|legacy|changelog|agent builder|mcp-server|experimental|archive|research_topics|\.mdx/i;
+
+async function checkWidth(page: Page) {
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+}
+
+test("library filters, keyboard search, reset and local bookmarks", async ({ page }) => {
+  await page.goto("/");
+  const cards = page.locator(".card");
+  await expect(cards).toHaveCount(4);
+  await page.getByRole("button",{ name:"Interfaces", exact:true }).click();
+  await expect(cards).toHaveCount(2);
+  await page.keyboard.press("/");
+  await expect(page.getByRole("searchbox")).toBeFocused();
+  await page.keyboard.type("chatkit");
+  await expect(cards).toHaveCount(1);
+  await page.getByRole("button",{ name:/Save for later/ }).click();
+  await page.getByRole("searchbox").fill("no such study");
+  await expect(cards).toHaveCount(0);
+  await page.getByText("Clear search and filters").click();
+  await expect(cards).toHaveCount(4);
+  await page.getByRole("link",{name:"Saved",exact:true}).click();
+  await expect(page).toHaveURL(/\/saved$/);
+  await page.reload();
+  await expect(cards).toHaveCount(1);
+  await expect(cards).toContainText("ChatKit");
+  await page.getByRole("button",{name:/Remove from saved/}).click();
+  await expect(page.getByText("No saved studies yet")).toBeVisible();
+});
+
+test("static reading without JavaScript, published routes only", async ({browser, request}) => {
+  const page = await browser.newPage({javaScriptEnabled:false});
+  for (const path of ["/", "/about", "/saved", ...slugs.map(s=>"/studies/"+s)]) {
+    const res = await page.goto(path);
+    expect(res?.status()).toBe(200);
+    const content = await page.locator("body").innerText();
+    const metadata = await page.locator("head").innerHTML();
+    expect(content+" "+metadata).not.toMatch(excluded);
+    if (!path.startsWith("/studies")) continue;
+    expect(content).toContain("Reviewed December 15, 2026");
+    expect(content).toContain("KEY FINDING");
+    expect(content).toContain("RESEARCH QUESTION");
+    await expect(page.locator("figure figcaption")).toHaveCount(1);
+    expect(await page.locator(".prose sup a").count()).toBeGreaterThan(1);
+    const ids = await page.locator("[id]").evaluateAll(list=>list.map(item=>item.id));
+    for (const hash of await page.locator("a[href^='#']").evaluateAll(list=>list.map(n=>n.getAttribute("href")!.slice(1)))) expect(ids).toContain(hash);
+    for (const link of await page.locator(".references a").evaluateAll(list=>list.map(n=>n.getAttribute("href")!))) {
+      expect(link).toMatch(/^https:\/\//);
+      expect(link).not.toMatch(excluded);
+    }
+  }
+  for (const path of ["/studies/draft","/studies/research-topics","/drafts/RESEARCH_TOPICS.md","/.env.local","/art/invalid"]) {
+    expect((await request.get(path)).status(), path).toBe(404);
+  }
+  await page.close();
+});
+
+for (const [width,height] of [[320,680],[390,844],[768,1024],[1280,800],[1440,960]]) {
+  test("reading and artwork at width "+width,async ({page})=>{
+    const errors: string[] = [];
+    page.on("pageerror", e=>errors.push(e.message));
+    page.on("response", r=>{ if(r.status()>=400)errors.push(r.url()); });
+    await page.setViewportSize({width,height});
+    await page.goto("/");
+    await page.evaluate(()=>document.fonts.ready);
+    await checkWidth(page);
+    await page.getByRole("link",{name:"Read study"}).click();
+    await expect(page).toHaveURL(/\/studies\/codex-ecosystem$/);
+    await expect(page.locator(".study h1")).toHaveText("Mapping the Codex ecosystem");
+    await checkWidth(page);
+    if (width > 960) {
+      const rightEdge = await page.locator(".outline-nav a").evaluateAll(links => Math.max(...links.map(link => {
+        const range = document.createRange();
+        range.selectNodeContents(link);
+        return range.getBoundingClientRect().right;
+      })));
+      const figure = await page.locator("figure").boundingBox();
+      expect(figure!.x).toBeGreaterThan(rightEdge + 12);
+    } else await page.locator("summary").click();
+    await page.getByRole("link",{name:"Three runtime choices"}).click();
+    await expect(page).toHaveURL(/#section-2$/);
+    await page.locator(".prose sup a").first().click();
+    await expect(page).toHaveURL(/#ref-1$/);
+    await page.getByRole("button",{name:"Sign in"}).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).not.toBeVisible();
+    await page.locator(".toolbar a[href='#discussion']").click();
+    await expect(page.locator("#discussion")).toContainText("Private");
+    await expect(page.locator("textarea")).toHaveCount(0);
+    await page.waitForLoadState("networkidle");
+    expect(errors).toEqual([]);
+  });
+}
+
+test("no automated WCAG A/AA violations on reading surfaces", async ({page})=>{
+  for (const path of ["/","/studies/codex-ecosystem","/saved","/about"]) {
+    await page.goto(path);
+    const results = await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa"]).analyze();
+    expect.soft(results.violations.map(v=>[path,v.id,v.nodes.map(n=>n.target)])).toEqual([]);
+  }
+});

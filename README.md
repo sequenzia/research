@@ -1,19 +1,32 @@
-# Research
+# Sequenzia Research
 
-**Status — Planning.** This project will bring research articles together in a searchable library. Anyone will be able to read published studies without an account.
+A searchable library of short studies on AI agents, developer tools and interface design. Anyone can read published studies and save bookmarks in their browser. Private discussions are optional.
+
+## Local preview
+
+Use Node.js 22.13 or newer and npm. From the project root, run the following commands.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open [the library](http://127.0.0.1:3000). No environment variables are required for reading. For a production preview, stop the development server and run `npm run build` followed by `npm start`.
 
 ## Reading and discussion
 
-Readers will be able to start with a featured study, browse short summaries by tag, or search the collection. Each article will open with the research question and key finding. A section outline, captioned figures, and linked references will help readers explore the evidence.
+Start with the featured study, browse summaries by topic, or press `/` to search. Each study opens with a question and key finding. An outline, captioned illustration and linked references lead into a separate discussion.
 
-Each article will have a separate discussion thread. Only the author and invited participants will be able to post, and each person will be able to edit only their own comments.
+Only the owner and invited members can read and post in discussions. Each person can edit only their own comments. Without a Supabase connection, discussions stay closed.
 
-## Proposed stack
+## Implementation
 
-- **Next.js on Vercel** to pre-render published articles.
-- **MDX** to write articles in Markdown and embed interactive figures where useful.
-- **Supabase Auth and Postgres** for email invitations, passwordless sign-in, and row-level access rules for membership and comments.
+- Next.js and TypeScript pre-render the library, published MDX articles and original SVG diagrams. The app is compatible with Vercel.
+- Supabase Auth handles passwordless email sign-in. Postgres enforces membership, author permissions and same-article replies.
+- The owner selects what goes into the publication list. Keep drafts and secrets out of this public repository.
 
-## First milestone
+See the [owner guide](SETUP.md) for publishing, invitations, mail delivery, database setup and verification.
 
-Prepare one complete study with a captioned figure, linked citations, and a working discussion. Test it on a phone and a laptop with one invited colleague. Verify that anyone can read the study, only invited participants and the author can post, and neither person can edit the other's comments.
+## First live check
+
+Read one study on a phone and a laptop with an invited colleague. Verify that anyone can read the article, only members can see the discussion and neither person can edit the other's comments.

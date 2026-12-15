@@ -1,0 +1,23 @@
+<Heading n={1} />
+
+Imagine a release review with three jobs. Someone must identify affected packages, someone must inspect the changes, and someone must decide whether the release can proceed. The first two jobs reward exploration. The last one depends on a rule the team has agreed to follow.
+
+Give the inspection job to an agent and define what a complete result looks like. The service coordinating the review can send each package to a separate worker, collect the results and enforce the release rule before moving forward.
+
+<Diagram />
+
+A useful result from the inspection step might include the affected package, a test outcome and the location of the log. If the log is missing, the application can ask for another inspection. Even a persuasive summary cannot satisfy the missing field.
+
+<Heading n={2} />
+
+With the **Agents API beta**, OpenAI runs a managed Codex harness. The team can still keep a release decision in its own service. With the **Agents SDK**, the application runs the agent loop and controls its integrations. A team with an existing scheduler might instead send a single request through the **Responses API** for each summary it needs. <Cite n={1} /> <Cite n={2} />
+
+For a coding step on a developer’s machine, the Codex SDK lets a program start a task and return to a thread for follow-up work. Give the first request a narrow scope. If the test result is ambiguous, pass the same thread a question about that failure. Start fresh for an unrelated package so that evidence from two investigations stays separate. <Cite n={3} />
+
+<Heading n={3} />
+
+Try interrupting the review just after an agent finishes its inspection. Restart the application and check whether it can retrieve the evidence, tell which step ran and wait for the right person to approve the release.
+
+A completed turn only tells you the agent finished that turn. A tool may have failed or a test may have returned a failing result. For the Agents API beta, retrieve the session, turn and saved items before retrying. Resolve pending actions and check which changes already happened so that a retry cannot repeat an external action by mistake. <Cite n={4} /> <Cite n={5} />
+
+Run the exercise again with an incomplete result. If the application accepts it, the release check is missing or ineffective. Require the evidence in code before adding another agent.

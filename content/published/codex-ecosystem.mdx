@@ -1,0 +1,31 @@
+<Heading n={1} />
+
+Ask a coding assistant to explain a failed test. It might read a log, find the relevant source file, rerun the test and revise its explanation. To the reader, that was one question. To the system, it was several decisions separated by the results of real work.
+
+The **harness** is the software that keeps that sequence moving. It gathers context, passes work to tools, applies approval rules and carries the results back to the model. A terminal and a graphical client can show the same work in very different ways. A harness can also run in the cloud. The Agents API beta exposes a managed Codex session whose progress a program can follow. <Cite n={1} />
+
+<Diagram />
+
+Consider a reviewer working from a terminal and a teammate checking the same project in an editor. With the same Codex host, the two clients can share configuration for external tools. Move the job into the cloud and the tool may be unreachable from there. The interface is a poor guide to where an action actually takes place. <Cite n={4} />
+
+<Heading n={2} />
+
+The question of who manages the work matters most when a job spans several steps. OpenAI’s guide describes three starting points. <Cite n={2} />
+
+- **Agents API beta.** OpenAI runs the Codex harness and saves progress across tasks. A session can continue beyond a browser tab. Check the beta’s error and recovery rules when evaluating it. <Cite n={5} />
+- **Agents SDK.** The runner lives in your application. You define the agents and their tools, decide where to store state and control the handoffs between roles.
+- **Responses API.** Work directly with model responses. This can be enough when your existing program already runs the test, collects the log and only needs an explanation.
+
+The choice affects recovery. Close the tab halfway through the investigation. Which system knows the last command that completed? Where will you find the approval that let it run? The answers tell you which state your application must keep.
+
+<Heading n={3} />
+
+There are two similarly named SDKs here. The **Codex SDK** lets a program automate a coding task, such as reviewing a change in continuous integration. The **Agents SDK** gives an application a runner for its own agents. Pick based on the work you want your program to own. <Cite n={3} />
+
+Imagine a nightly check that produces one log per package. If all the scheduler needs is a summary of failures, it can send the relevant excerpts to a model. If the job requires following imports and running a targeted test, a coding agent can investigate. If a second agent needs to evaluate the result, the program must also decide what evidence to pass to that reviewer.
+
+<Heading n={4} />
+
+A test log might live outside the checkout. Model Context Protocol (MCP) gives Codex a way to reach an external service that exposes a tool for retrieving it. Codex requests a specific result and can use what comes back to decide where to look next. <Cite n={4} />
+
+To try this design, choose one failure you already understand. Give the agent access to the relevant log and ask for a diagnosis with a file location. Then remove that access and repeat the task. Does the answer distinguish what it observed from what it inferred? The difference tells you how much the integration contributes, and gives you a concrete test for the next change to your runtime.

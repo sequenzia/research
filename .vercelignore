@@ -1,0 +1,8 @@
+drafts/
+.local/
+secrets/
+.env*
+*.pem
+*.key
+test-results/
+playwright-report/
