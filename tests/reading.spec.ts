@@ -8,21 +8,57 @@ async function checkWidth(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 }
 
+async function expectCompleteLibrary(page: Page) {
+  const links = page.locator("#library .card h3 a");
+  await expect(links).toHaveCount(slugs.length);
+  expect(await links.evaluateAll(items => items.map(a => a.getAttribute("href"))))
+    .toEqual(slugs.map(slug => "/studies/" + slug));
+  await expect(page.getByRole("navigation", { name: "Study pages" })).toHaveCount(0);
+}
+
+test("the featured study stays in the library and shares its bookmark with the hero", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator(".feature h1")).toHaveText("Mapping the Codex ecosystem");
+  await expect(page.locator(".feature a")).toHaveAttribute("href", "/studies/codex-ecosystem");
+  await expectCompleteLibrary(page);
+  const hero = page.locator(".feature .save");
+  const card = page.locator("#library .card").filter({hasText: "Mapping the Codex ecosystem"}).locator(".save");
+  await hero.click();
+  await expect(card).toHaveAttribute("aria-pressed", "true");
+  await card.click();
+  await expect(hero).toHaveAttribute("aria-pressed", "false");
+  await card.click();
+  await page.reload();
+  await expect(hero).toHaveAttribute("aria-pressed", "true");
+  await expect(card).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("link",{name:"Saved",exact:true}).click();
+  await expect(page).toHaveURL(/\/saved$/);
+  await expect(page.locator(".card h3")).toHaveText(["Mapping the Codex ecosystem"]);
+});
+
 test("library filters, keyboard search, reset and local bookmarks", async ({ page }) => {
   await page.goto("/");
-  const cards = page.locator(".card");
-  await expect(cards).toHaveCount(4);
+  const cards = page.locator("#library .card");
+  await expectCompleteLibrary(page);
+  await page.getByRole("searchbox").fill("ecosystem");
+  await expect(cards).toHaveCount(1);
+  await expect(cards).toContainText("Mapping the Codex ecosystem");
+  await page.getByRole("searchbox").press("Escape");
+  await expectCompleteLibrary(page);
+  await page.getByRole("button",{ name:"Codex", exact:true }).click();
+  await expect(cards).toHaveCount(2);
   await page.getByRole("button",{ name:"Interfaces", exact:true }).click();
   await expect(cards).toHaveCount(2);
   await page.keyboard.press("/");
   await expect(page.getByRole("searchbox")).toBeFocused();
   await page.keyboard.type("chatkit");
   await expect(cards).toHaveCount(1);
-  await page.getByRole("button",{ name:/Save for later/ }).click();
+  await cards.getByRole("button",{ name:/Save for later/ }).click();
   await page.getByRole("searchbox").fill("no such study");
   await expect(cards).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Study pages" })).toHaveCount(0);
   await page.getByText("Clear search and filters").click();
-  await expect(cards).toHaveCount(4);
+  await expectCompleteLibrary(page);
   await page.getByRole("link",{name:"Saved",exact:true}).click();
   await expect(page).toHaveURL(/\/saved$/);
   await page.reload();
@@ -30,6 +66,21 @@ test("library filters, keyboard search, reset and local bookmarks", async ({ pag
   await expect(cards).toContainText("ChatKit");
   await page.getByRole("button",{name:/Remove from saved/}).click();
   await expect(page.getByText("No saved studies yet")).toBeVisible();
+});
+
+test("mobile navigation keeps the feature accessible from Saved", async ({page}) => {
+  await page.setViewportSize({width: 320, height: 680});
+  await page.goto("/");
+  await page.locator(".feature .save").click();
+  const menu = page.getByRole("button", {name:"Navigation menu"});
+  await menu.click();
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeFocused();
+  await menu.click();
+  await page.getByRole("link", {name:"Saved", exact:true}).click();
+  await expect(page).toHaveURL(/\/saved$/);
+  await expect(page.locator(".card h3")).toHaveText("Mapping the Codex ecosystem");
+  await checkWidth(page);
 });
 
 test("static reading without JavaScript, published routes only", async ({browser, request}) => {
@@ -40,6 +91,7 @@ test("static reading without JavaScript, published routes only", async ({browser
     const content = await page.locator("body").innerText();
     const metadata = await page.locator("head").innerHTML();
     expect(content+" "+metadata).not.toMatch(excluded);
+    if (path === "/") await expectCompleteLibrary(page);
     if (!path.startsWith("/studies")) continue;
     expect(content).toContain("Reviewed December 15, 2026");
     expect(content).toContain("KEY FINDING");
@@ -59,7 +111,7 @@ test("static reading without JavaScript, published routes only", async ({browser
   await page.close();
 });
 
-for (const [width,height] of [[320,680],[390,844],[768,1024],[1280,800],[1440,960]]) {
+for (const [width,height] of [[320,680],[390,844],[768,1024],[1024,768],[1152,780],[1280,800],[1440,960]]) {
   test("reading and artwork at width "+width,async ({page})=>{
     const errors: string[] = [];
     page.on("pageerror", e=>errors.push(e.message));
@@ -68,6 +120,18 @@ for (const [width,height] of [[320,680],[390,844],[768,1024],[1280,800],[1440,96
     await page.goto("/");
     await page.evaluate(()=>document.fonts.ready);
     await checkWidth(page);
+    const columns = await page.locator("#library .grid").evaluate(el =>
+      getComputedStyle(el).gridTemplateColumns.split(" ").length);
+    expect(columns).toBe(width <= 640 ? 1 : width <= 1150 ? 2 : 4);
+    for (const selector of [".brand", ".account"]) {
+      const lines = await page.locator(selector).evaluate(el => {
+        const text = el.querySelector("span") ?? el;
+        const range = document.createRange();
+        range.selectNodeContents(text);
+        return range.getBoundingClientRect().height / parseFloat(getComputedStyle(text).lineHeight);
+      });
+      expect(lines).toBeLessThan(1.6);
+    }
     await page.getByRole("link",{name:"Read study"}).click();
     await expect(page).toHaveURL(/\/studies\/codex-ecosystem$/);
     await expect(page.locator(".study h1")).toHaveText("Mapping the Codex ecosystem");
@@ -83,6 +147,7 @@ for (const [width,height] of [[320,680],[390,844],[768,1024],[1280,800],[1440,96
     } else await page.locator("summary").click();
     await page.getByRole("link",{name:"Three runtime choices"}).click();
     await expect(page).toHaveURL(/#section-2$/);
+    await expect(page.getByRole("link",{name:"Three runtime choices"})).toHaveAttribute("aria-current","location");
     await page.locator(".prose sup a").first().click();
     await expect(page).toHaveURL(/#ref-1$/);
     await page.getByRole("button",{name:"Sign in"}).click();

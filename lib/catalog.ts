@@ -88,3 +88,40 @@ export const studies: Study[] = [
 ];
 
 export const featured = studies.find(study => study.id === "sr-001")!;
+
+export const STUDIES_PER_PAGE = 8;
+
+export type LibraryView = { query: string; tag: string; page: number };
+
+export function libraryResults(
+  catalog: readonly Study[],
+  { query = "", tag = "", page = 1 }: Partial<LibraryView> = {},
+  saved?: readonly string[],
+) {
+  const all = saved ? catalog.filter(s => saved.includes(s.id)) : catalog;
+  const words = query.toLowerCase().match(/\S+/g) ?? [];
+  const matches = all.filter(s => {
+    if (tag && !s.tags.includes(tag)) return false;
+    if (!words.length) return true;
+    const text = [
+      s.title, s.summary, s.question, s.finding, ...s.tags, ...s.outline,
+      ...s.sources.map(([name]) => name),
+    ].join(" ").toLowerCase();
+    return words.every(word => text.includes(word));
+  });
+
+  const total = matches.length;
+  const pages = Math.ceil(total / STUDIES_PER_PAGE);
+  const current = Number.isSafeInteger(page) ? Math.max(1, Math.min(page, pages)) : 1;
+  const offset = (current - 1) * STUDIES_PER_PAGE;
+  return { all, total, pages, current, results: matches.slice(offset, offset + STUDIES_PER_PAGE) };
+}
+
+// Keep both ends and a short window around the current page.
+export function pageNumbers(current: number, pages: number): (number | null)[] {
+  if (pages <= 1) return [];
+  if (pages <= 7) return Array.from({ length: pages }, (_, i) => i + 1);
+  if (current <= 4) return [1, 2, 3, 4, 5, null, pages];
+  if (current >= pages - 3) return [1, null, pages - 4, pages - 3, pages - 2, pages - 1, pages];
+  return [1, null, current - 1, current, current + 1, null, pages];
+}

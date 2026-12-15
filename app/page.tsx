@@ -2,19 +2,23 @@ import Link from "next/link";
 import { ArrowRight, Clock3 } from "lucide-react";
 import { featured } from "@/lib/catalog";
 import { Library } from "@/components/library";
+import { Save } from "@/components/saved";
 
 export default function Home() {
   return (
     <>
-      <section className="feature">
+      <section className="feature" aria-labelledby="featured-title">
         <div className="wrap lead">
           <div className="feature-copy">
-            <p className="eyebrow">Featured study</p>
-            <h1>Mapping the<br/>Codex ecosystem</h1>
+            <div className="feature-meta">
+              <p className="eyebrow">Featured study</p>
+              <span className="duration"><Clock3 size={15}/>{featured.minutes} min read</span>
+            </div>
+            <h1 id="featured-title">{featured.title}</h1>
             <p className="deck">{featured.summary}</p>
             <div className="actions">
               <Link className="primary" href={"/studies/" + featured.slug}>Read study <ArrowRight size={19}/></Link>
-              <span className="duration"><Clock3 size={16}/>{featured.minutes} min read</span>
+              <Save id={featured.id} title={featured.title} label />
             </div>
           </div>
           <div className="blueprint" role="img" aria-label={featured.caption} />

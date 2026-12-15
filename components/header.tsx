@@ -2,12 +2,19 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bookmark, UserRound } from "lucide-react";
+import { Bookmark, Menu, UserRound } from "lucide-react";
 import { useAccess } from "./access";
 
 export function Header() {
   const pathname = usePathname();
   const { user, open } = useAccess();
+  const links = (
+    <>
+      <Link href="/" aria-current={pathname === "/" ? "page" : undefined}>Library</Link>
+      <Link href="/about" aria-current={pathname === "/about" ? "page" : undefined}>About</Link>
+      <Link href="/saved" aria-current={pathname === "/saved" ? "page" : undefined}><Bookmark size={16}/>Saved</Link>
+    </>
+  );
   return (
     <header className="site-head">
       <div className="wrap bar">
@@ -17,12 +24,10 @@ export function Header() {
           </svg>
           <span>Sequenzia <span>Research</span></span>
         </Link>
-        <nav aria-label="Primary">
-          <Link href="/" aria-current={pathname === "/" ? "page" : undefined}>Library</Link>
-          <Link href="/about" aria-current={pathname === "/about" ? "page" : undefined}>About</Link>
-          <Link href="/saved" aria-current={pathname === "/saved" ? "page" : undefined}><Bookmark size={16}/>Saved</Link>
-        </nav>
-        <button className="outline account" onClick={open}><UserRound size={17}/>{user ? "Account" : "Sign in"}</button>
+        <nav className="desktop-links" aria-label="Primary">{links}</nav>
+        <button className="outline account" onClick={open}><UserRound size={16}/>{user ? "Account" : "Sign in"}</button>
+        <button className="menu" popoverTarget="menu" aria-label="Navigation menu"><Menu size={23}/></button>
+        <nav id="menu" popover="auto" aria-label="Primary" onClick={e => e.currentTarget.hidePopover()}>{links}</nav>
       </div>
     </header>
   );

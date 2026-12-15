@@ -2,6 +2,8 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, ArrowUpRight, Clock3, MessageCircle } from "lucide-react";
 import { Discussion } from "@/components/discussion";
+import { Outline } from "@/components/outline";
+import { StudyMark } from "@/components/study-mark";
 import { Save } from "@/components/saved";
 import { bodies } from "@/lib/publication";
 import { studies } from "@/lib/catalog";
@@ -22,29 +24,24 @@ export default async function Article(props: Props) {
   const study = await resolve(props);
   const Body = bodies[study.id];
   const map = study.art === "codex";
-  const outline = <ol>{study.outline.map((title,i) =>
-    <li key={i}><a href={"#section-"+(i+1)}>{title}</a></li>)}
-    <li><a href="#references">References</a></li>
-    <li><a href="#discussion">Discussion</a></li>
-  </ol>;
   return (
-    <article className="wrap study">
+    <article className="wrap study" data-art={study.art}>
       <div className="toolbar">
         <Link href="/#library"><ArrowLeft size={17}/>Library</Link>
         <Save label id={study.id} title={study.title}/>
         <a href="#discussion"><MessageCircle size={17}/>Discussion</a>
       </div>
       <div className="reading-grid">
-        <aside className="outline-nav">
-          <nav aria-label="On this page"><p className="eyebrow">On this page</p>{outline}</nav>
-        </aside>
-        <div className="measure">
-          <header className="study-title">
+        <header className="study-title">
+          <div>
             <p className="eyebrow">{study.tags.slice(0,2).join("  /  ")}</p>
             <h1>{study.title}</h1>
             <div className="byline">Reviewed {study.reviewed}<span className="duration"><Clock3 size={15}/>{study.minutes} min read</span></div>
-          </header>
-          <details className="mobile-outline"><summary>On this page</summary>{outline}</details>
+          </div>
+          <StudyMark art={study.art}/>
+        </header>
+        <Outline headings={study.outline}/>
+        <div className="measure">
           <div className="question"><span>Research question</span><p>{study.question}</p></div>
           <div className="finding"><span>Key finding</span><p>{study.finding}</p></div>
           <div className="prose">
