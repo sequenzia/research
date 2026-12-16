@@ -12,13 +12,19 @@ Give the agent a focused question. You can reuse this prompt.
 >
 > Include a title, a one-sentence summary, section headings, a diagram idea with a caption, and a list of source titles and URLs with the date you checked them. Save the draft in the ignored `drafts/` directory or outside the checkout. Stop before publication.
 
+## Preparing a Deep Dive
+
+For a longer report, ask for a **Deep Dive** in the same brief. Start with a decision the reader faces. Follow a public example through the decision, compare approaches and explain disagreements or gaps in the evidence. Give reported results their units, time frames and limits. Separate the authors’ findings from your recommendations and clearly label hypothetical calculations and proposed tests.
+
+Use short section titles for the numbered outline. The site numbers top-level sections, so omit numbers from the titles. Use subheadings for details. For a comparison, keep the table narrow enough for a phone. When converting approved Markdown to MDX, use a native `<table>` with a caption and scoped header cells. The MDX setup does not parse pipe tables.
+
 ## Review and publish a study
 
 This is a public repository. Only grant write and deployment access to the owner. Keep unpublished work in the ignored root `drafts/` directory or outside this checkout. Never put drafts under `public/`, import them into the app or include them in a public pull request. Git ignores do not protect files already tracked.
 
 1. Open each link signed out. Check that the cited passage supports the claim, including any version or date limits. Check the agent’s interpretation, image rights and attribution. Set `reviewed` to the date the sources were checked. The owner approves the study before it goes into any tracked file.
 2. Convert the approved text to trusted MDX in `content/published/`. MDX can run code, so inspect any markup before importing it. Use an existing study as a template. The numbers in `<Heading n={1} />` and `<Cite n={1} />` refer to the outline and reference lists, starting at one. Place `<Diagram />` at the figure position.
-3. Add the metadata to [the catalog](lib/catalog.ts). Set `researcher` to `"ai-agent"` for new studies. Only `sr-001` through `sr-004` have `null` because their authorship is unspecified. Choose a permanent, unique ID such as `sr-005`. Keep it when changing the title or URL so bookmarks and discussion remain attached. Never recycle an ID.
+3. Add the metadata to [the catalog](lib/catalog.ts). Set `format` to `"study"` or `"deep-dive"`. Both use the same study URLs, bookmark IDs and publication process. The library and Saved show the format selector once both formats are published. Set `researcher` to `"ai-agent"` for new studies. Only `sr-001` through `sr-004` have `null` because their authorship is unspecified. Choose a permanent, unique ID such as `sr-005`. Keep it when changing the title or URL so bookmarks and discussion remain attached. Never recycle an ID.
 4. Explicitly import the MDX in [the publication list](lib/publication.ts). Add custom art in [the drawing module](lib/plates.ts).
 5. Review the local build and the Git file list before publishing. The app generates only listed study URLs. The library searches the catalog, including the question, finding, tags, headings and source names. Files in a public commit are public even if the site never displays them.
 

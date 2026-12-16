@@ -4,10 +4,12 @@ import Codex from "@/content/published/codex-ecosystem.mdx";
 import Custom from "@/content/published/custom-agents.mdx";
 import Chat from "@/content/published/chatkit.mdx";
 import Interfaces from "@/content/published/agent-interfaces.mdx";
+import Factories from "@/content/published/ai-agent-software-factories.mdx";
 import { studies } from "./catalog";
 
 export const bodies: Record<string, ComponentType<MDXProps>> = {
   "sr-001": Codex, "sr-002": Custom, "sr-003": Chat, "sr-004": Interfaces,
+  "sr-005": Factories,
 };
 
 const ids = new Set(studies.map(s => s.id));

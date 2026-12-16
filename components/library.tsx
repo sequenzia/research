@@ -4,11 +4,12 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { ArrowUpRight, ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 import {
-  libraryResults, pageNumbers, studies, STUDIES_PER_PAGE, type LibraryView, type Study,
+  formats, libraryResults, pageNumbers, studies, STUDIES_PER_PAGE, type LibraryView, type Study,
 } from "@/lib/catalog";
 import { Save, useSaved } from "./saved";
 
 const tags = Array.from(new Set(studies.flatMap(s => s.tags)));
+const publishedFormats = Array.from(new Set(studies.map(s => s.format)));
 
 // Keep the first page pre-rendered and restore the URL on hydration and history traversal.
 function subscribe(update: () => void) {
@@ -20,13 +21,15 @@ function subscribe(update: () => void) {
   };
 }
 
-function setView({ query, tag, page }: LibraryView, push = false) {
+function setView({ query, tag, format, page }: LibraryView, push = false) {
   const url = new URL(window.location.href);
   const params = url.searchParams;
   if (query) params.set("q", query);
   else params.delete("q");
   if (tag) params.set("tag", tag);
   else params.delete("tag");
+  if (format) params.set("format", format);
+  else params.delete("format");
   if (page > 1) params.set("page", String(page));
   else params.delete("page");
   // Restoring a paginated link should open at the library, even on a fresh load.
@@ -39,10 +42,13 @@ function setView({ query, tag, page }: LibraryView, push = false) {
 
 function Card({ study }: { study: Study }) {
   return (
-    <article className="card" data-art={study.art}>
+    <article className="card" data-art={study.art} data-format={study.format}>
       <div className={"paper " + study.art} style={{ backgroundImage: "url(/art/" + study.art + ")" }} />
       <Save id={study.id} title={study.title} />
-      <div className="card-line"><span>{study.tags[0]}</span><span>{study.minutes} min read</span></div>
+      <div className="card-line">
+        <span>{study.format === "deep-dive" ? formats[study.format] : study.tags[0]}</span>
+        <span>{study.minutes} min read</span>
+      </div>
       <h3><Link href={"/studies/" + study.slug}><span>{study.title}</span><ArrowUpRight size={20}/></Link></h3>
       <p>{study.summary}</p>
     </article>
@@ -76,9 +82,10 @@ export function Library({ savedOnly = false }: { savedOnly?: boolean }) {
   const params = new URLSearchParams(search);
   const query = params.get("q") ?? "";
   const tag = tags.find(t => t === params.get("tag")) ?? "";
+  const format = publishedFormats.find(f => f === params.get("format")) ?? "";
   const page = Number(params.get("page") ?? 1);
   const { all, results, total, current, pages } = libraryResults(
-    studies, { query, tag, page }, savedOnly ? saved : undefined,
+    studies, { query, tag, format, page }, savedOnly ? saved : undefined,
   );
   const input = useRef<HTMLInputElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -86,8 +93,8 @@ export function Library({ savedOnly = false }: { savedOnly?: boolean }) {
 
   useEffect(() => {
     // A bookmark can disappear from the last page, or a shared URL can be stale.
-    if (page !== current) setView({ query, tag, page: current });
-  }, [page, current, query, tag]);
+    if (page !== current) setView({ query, tag, format, page: current });
+  }, [page, current, query, tag, format]);
 
   useEffect(() => {
     function focusSearch(e: KeyboardEvent) {
@@ -102,7 +109,7 @@ export function Library({ savedOnly = false }: { savedOnly?: boolean }) {
   }, []);
 
   function goToPage(next: number) {
-    setView({ query, tag, page: next }, true);
+    setView({ query, tag, format, page: next }, true);
     heading.current?.focus({ preventScroll: true });
     heading.current?.scrollIntoView({
       block: "start",
@@ -110,8 +117,8 @@ export function Library({ savedOnly = false }: { savedOnly?: boolean }) {
     });
   }
 
-  function filter(nextQuery: string, nextTag: string) {
-    setView({ query: nextQuery, tag: nextTag, page: 1 });
+  function filter(nextQuery: string, nextTag: string, nextFormat: LibraryView["format"] = format) {
+    setView({ query: nextQuery, tag: nextTag, format: nextFormat, page: 1 });
   }
 
   return (
@@ -128,8 +135,13 @@ export function Library({ savedOnly = false }: { savedOnly?: boolean }) {
       {savedOnly
         ? <p className="hint">Bookmarks stay in this browser. You can save studies without signing in.</p>
         : <p className="hint">AI agents prepare new studies from public sources. <Link href="/about#method">How we publish</Link></p>}
-      {all.length > 0 && <div className="filters" role="group" aria-label="Filter by topic">
-        {["", ...tags].map(t => <button key={t} aria-pressed={tag === t} onClick={() => filter(query, t === tag ? "" : t)}>{t || "All studies"}</button>)}
+      {all.length > 0 && <div className="filters" role="group" aria-label="Filter research">
+        {["", ...tags].map(t => <button key={t} aria-pressed={tag === t} onClick={() => filter(query, t === tag ? "" : t)}>{t || "All topics"}</button>)}
+        {publishedFormats.length > 1 && <select aria-label="Filter by format" value={format}
+          onChange={e => filter(query, tag, publishedFormats.find(f => f === e.target.value) ?? "")}>
+          <option value="">All formats</option>
+          {publishedFormats.map(f => <option key={f} value={f}>{formats[f]}</option>)}
+        </select>}
       </div>}
       <span className="sr" role="status">
         {total} {total === 1 ? "study" : "studies"} found{pages > 1 && `, page ${current} of ${pages}`}
@@ -142,7 +154,7 @@ export function Library({ savedOnly = false }: { savedOnly?: boolean }) {
       </noscript>}
       {results.length === 0 && <div className="empty">
         {all.length === 0 ? <><h2>No saved studies yet</h2><Link className="inline" href="/#library">Explore the library</Link></>
-          : <><h2>No matching studies</h2><button className="inline" onClick={() => { filter("", ""); input.current?.focus(); }}>Clear search and filters</button></>}
+          : <><h2>No matching studies</h2><button className="inline" onClick={() => { filter("", "", ""); input.current?.focus(); }}>Clear search and filters</button></>}
       </div>}
     </section>
   );

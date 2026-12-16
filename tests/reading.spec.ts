@@ -1,9 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { studies } from "../lib/catalog";
+import { formats, studies } from "../lib/catalog";
 
-const slugs = ["custom-agents", "chatkit", "agent-interfaces", "codex-ecosystem"];
-const excluded = /research-old|august|deprecated|legacy|changelog|agent builder|mcp-server|experimental|archive|research_topics|\.mdx/i;
+const deepDive = "ai-agent-software-factories";
+const slugs = [deepDive, "custom-agents", "chatkit", "agent-interfaces", "codex-ecosystem"];
+const excluded = /research-old|august|deprecated|legacy|changelog|agent builder|mcp-server|research_topics|\.mdx|private draft|validation notes|diagram direction|\/drafts\//i;
 
 async function checkWidth(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
@@ -14,6 +15,11 @@ async function expectCompleteLibrary(page: Page) {
   await expect(links).toHaveCount(slugs.length);
   expect(await links.evaluateAll(items => items.map(a => a.getAttribute("href"))))
     .toEqual(slugs.map(slug => "/studies/" + slug));
+  await expect(page.locator("#library .card-line span:first-child")).toHaveText(
+    studies.map(s => s.format === "deep-dive" ? formats[s.format] : s.tags[0]),
+  );
+  await expect(page.getByRole("combobox", { name: "Filter by format" }))
+    .toHaveCount(new Set(studies.map(s => s.format)).size > 1 ? 1 : 0);
   await expect(page.getByRole("navigation", { name: "Study pages" })).toHaveCount(0);
 }
 
@@ -84,6 +90,28 @@ test("mobile navigation keeps the feature accessible from Saved", async ({page})
   await checkWidth(page);
 });
 
+test("a Deep Dive can be found by format, topic and source and saved for later", async ({ page }) => {
+  await page.goto("/");
+  const format = page.getByRole("combobox", {name:"Filter by format"});
+  await format.selectOption("deep-dive");
+  await expect(page.locator(".card h3")).toHaveText(["AI Agent Software Factories"]);
+  await page.getByRole("button", {name:"Architecture"}).click();
+  await page.getByRole("searchbox").fill("WarpBench");
+  await page.reload();
+  await expect(format).toHaveValue("deep-dive");
+  await expect(page.locator(".card")).toHaveCount(1);
+  await page.locator(".card .save").focus();
+  await page.keyboard.press("Enter");
+  await page.getByRole("button", {name:"Interfaces"}).click();
+  await page.getByText("Clear search and filters").click();
+  await expect(format).toHaveValue("");
+  await expectCompleteLibrary(page);
+  await page.getByRole("link", {name:"Saved",exact:true}).click();
+  await page.getByRole("link", {name:"AI Agent Software Factories"}).click();
+  await expect(page).toHaveURL(new RegExp("/studies/" + deepDive + "$"));
+  await expect(page.locator(".toolbar .save")).toHaveAttribute("aria-pressed","true");
+});
+
 test("static reading without JavaScript, published routes only", async ({browser, request}) => {
   const page = await browser.newPage({javaScriptEnabled:false});
   for (const path of ["/", "/about", "/saved", ...slugs.map(s=>"/studies/"+s)]) {
@@ -92,6 +120,8 @@ test("static reading without JavaScript, published routes only", async ({browser
     const content = await page.locator("body").innerText();
     const metadata = await page.locator("head").innerHTML();
     expect(content+" "+metadata).not.toMatch(excluded);
+    // The Deep Dive describes an experimental backend and a repository archive.
+    if (path !== "/studies/" + deepDive) expect(content).not.toMatch(/experimental|archive/i);
     if (path === "/") {
       await expectCompleteLibrary(page);
       await expect(page.locator("#library")).toContainText("AI agents prepare new studies from public sources");
@@ -103,6 +133,9 @@ test("static reading without JavaScript, published routes only", async ({browser
     }
     if (!path.startsWith("/studies")) continue;
     const study = studies.find(s => path === "/studies/" + s.slug)!;
+    await expect(page.locator("article.study")).toHaveAttribute("data-format", study.format);
+    if (study.format === "deep-dive") await expect(page.locator(".study-title .eyebrow")).toContainText("Deep Dive");
+    await expect(page.locator(".prose h2[id]")).toHaveText(study.outline);
     expect(study.reviewed).toMatch(/^[A-Z][a-z]+ \d{1,2}, \d{4}$/);
     await expect(page.locator(".byline")).toContainText("Sources checked " + study.reviewed);
     const credit = page.getByRole("link", {name: "Research by AI agents"});
@@ -113,6 +146,16 @@ test("static reading without JavaScript, published routes only", async ({browser
     await expect(page.locator("figure figcaption")).toHaveCount(1);
     await expect(page.locator("#references h2")).toHaveText("Public sources");
     await expect(page.locator("#references a")).toHaveText(study.sources.map(([label]) => label));
+    expect(await page.locator("#references a").evaluateAll(links=>links.map(a=>a.getAttribute("href"))))
+      .toEqual(study.sources.map(([,href])=>href));
+    if (study.slug === deepDive) {
+      expect(study.reviewed).toBe("December 15, 2026");
+      expect(study.sources).toHaveLength(78);
+      await expect(page.locator(".prose table caption")).toHaveCount(6);
+      await page.locator(".prose sup a").first().click();
+      await expect(page).toHaveURL(/#ref-1$/);
+      await expect(page.locator("#ref-1")).toBeInViewport();
+    }
     const citations = await page.locator(".prose sup a").evaluateAll(links => links.map(a => a.getAttribute("href")));
     expect(new Set(citations)).toEqual(new Set(study.sources.map((_, i) => "#ref-" + (i + 1))));
     const ids = await page.locator("[id]").evaluateAll(list=>list.map(item=>item.id));
@@ -120,6 +163,7 @@ test("static reading without JavaScript, published routes only", async ({browser
     for (const link of await page.locator(".references a").evaluateAll(list=>list.map(n=>n.getAttribute("href")!))) {
       expect(link).toMatch(/^https:\/\//);
       expect(link).not.toMatch(excluded);
+      expect(link).not.toMatch(/experimental|archive/i);
     }
   }
   for (const path of ["/studies/draft","/studies/research-topics","/drafts/RESEARCH_TOPICS.md","/.env.local","/art/invalid"]) {
@@ -127,6 +171,52 @@ test("static reading without JavaScript, published routes only", async ({browser
   }
   await page.close();
 });
+
+for (const width of [320, 390, 768, 1024, 1280, 1440]) {
+  test("Deep Dive reading, comparisons and sources at width " + width, async ({page}) => {
+    await page.setViewportSize({width, height: width === 320 ? 630 : 800});
+    await page.goto("/studies/" + deepDive);
+    await page.evaluate(() => document.fonts.ready);
+    await checkWidth(page);
+    const outline = page.locator(width <= 960 ? ".mobile-outline" : ".outline-nav");
+    if (width <= 960) await outline.locator("summary").click();
+    const section = outline.getByRole("link", {name:"From ticket to release"});
+    await section.focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/#section-3$/);
+    await expect(outline.locator('a[href="#section-3"]')).toHaveAttribute("aria-current","location");
+    const figure = await page.locator(".figure-art").boundingBox();
+    const nav = await outline.boundingBox();
+    if (width > 960) expect(figure!.x).toBeGreaterThan(nav!.x + nav!.width);
+    else {
+      await expect(outline).not.toHaveAttribute("open");
+      await expect(outline.locator("summary")).toContainText("From ticket to release");
+      expect(nav!.y + nav!.height).toBeLessThanOrEqual((await page.locator("#section-3").boundingBox())!.y);
+      await outline.locator("summary").click();
+    }
+    await outline.getByRole("link", {name:"Managed services"}).click();
+    await expect(page).toHaveURL(/#section-7$/);
+    const comparison = page.locator(".comparison").last();
+    await expect(comparison.getByText("Warp Factories", {exact:true})).toBeVisible();
+    if (width <= 740) {
+      for (const row of await page.locator(".comparison tbody tr").all()) {
+        const label = await row.locator("th").boundingBox();
+        expect(label!.width).toBeCloseTo((await row.boundingBox())!.width, 0);
+      }
+    }
+    const cite = comparison.locator("sup a").first();
+    await cite.focus();
+    const before = await page.evaluate(() => window.scrollY);
+    await page.keyboard.press("Enter");
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText("Factory — Workstreams");
+    await expect(dialog.getByRole("link")).toHaveAttribute("href","https://docs.factory.com/workstreams/overview");
+    await page.keyboard.press("Escape");
+    await expect(cite).toBeFocused();
+    expect(await page.evaluate(() => window.scrollY)).toBe(before);
+    await checkWidth(page);
+  });
+}
 
 for (const [width,height] of [[320,680],[390,844],[768,1024],[1024,768],[1152,780],[1280,800],[1440,960]]) {
   test("reading and artwork at width "+width,async ({page})=>{
@@ -181,7 +271,7 @@ for (const [width,height] of [[320,680],[390,844],[768,1024],[1024,768],[1152,78
 }
 
 test("no automated WCAG A/AA violations on reading surfaces", async ({page})=>{
-  for (const path of ["/","/studies/codex-ecosystem","/saved","/about"]) {
+  for (const path of ["/","/studies/codex-ecosystem","/studies/"+deepDive,"/saved","/about"]) {
     await page.goto(path);
     const results = await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa"]).analyze();
     expect.soft(results.violations.map(v=>[path,v.id,v.nodes.map(n=>n.target)])).toEqual([]);

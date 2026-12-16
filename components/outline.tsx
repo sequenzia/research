@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-export function Outline({ headings }: { headings: string[] }) {
+export function Outline({ headings, deepDive }: { headings: string[]; deepDive: boolean }) {
   const [current, setCurrent] = useState("");
   useEffect(() => {
     const sections = document.querySelectorAll<HTMLElement>(".prose h2[id], #references, #discussion");
@@ -31,10 +31,14 @@ export function Outline({ headings }: { headings: string[] }) {
     { id: "references", title: "Public sources" },
     { id: "discussion", title: "Discussion" },
   ];
+  const active = sections.find(section => section.id === current);
   const links = (
     <ol>
       {sections.map(({ id, title }) => (
-        <li key={id}><a href={"#" + id} aria-current={current === id ? "location" : undefined}>{title}</a></li>
+        <li key={id}><a href={"#" + id} aria-current={current === id ? "location" : undefined}
+          onClick={event => {
+            if (deepDive) event.currentTarget.closest("details")?.removeAttribute("open");
+          }}>{title}</a></li>
       ))}
     </ol>
   );
@@ -46,7 +50,15 @@ export function Outline({ headings }: { headings: string[] }) {
           {links}
         </nav>
       </aside>
-      <details className="mobile-outline"><summary>On this page</summary>{links}</details>
+      <details className="mobile-outline" onKeyDown={event => {
+        if (event.key === "Escape" && event.currentTarget.open) {
+          event.currentTarget.open = false;
+          event.currentTarget.querySelector("summary")?.focus();
+        }
+      }}>
+        <summary>On this page{deepDive && active && <span>{active.title}</span>}</summary>
+        {links}
+      </details>
     </>
   );
 }

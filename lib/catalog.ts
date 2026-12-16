@@ -2,10 +2,14 @@ import type { Drawing } from "./plates";
 
 type Source = [label: string, url: string];
 
+export const formats = { study: "Study", "deep-dive": "Deep Dive" } as const;
+type Format = keyof typeof formats;
+
 export type Study = {
   id: string;
   slug: string;
-  art: Exclude<Drawing, "map" | "compact">;
+  format: Format;
+  art: Exclude<Drawing, "map" | "compact" | "factory-flow">;
   title: string;
   summary: string;
   tags: string[];
@@ -27,7 +31,109 @@ const managed: Source = ["OpenAI — Agents API beta", "https://developers.opena
 // Explicit publication list. IDs belong to discussions and bookmarks and never change with a slug.
 export const studies: Study[] = [
   {
-    id: "sr-002", slug: "custom-agents", art: "workflow",
+    id: "sr-005", slug: "ai-agent-software-factories", format: "deep-dive", art: "factory",
+    title: "AI Agent Software Factories",
+    summary: "Follow a feature across three branches. See where agents need independent checks, compare tools and work out the cost of a delivered change.",
+    tags: ["AI agents", "Architecture"],
+    researcher: "ai-agent",
+    reviewed: "December 15, 2026", minutes: 25,
+    question: "How far should a team let coding agents take a change from ticket to release?",
+    finding: "Start with recurring work the team can check independently. Let the agent choose how to implement it. Keep approval, release and rollback under explicit control. Expand when more requests reach users without overloading reviewers or increasing failures.",
+    outline: [
+      "One request, three merges",
+      "How a factory works",
+      "From ticket to release",
+      "Independent checks",
+      "Where the time goes",
+      "Open-source options",
+      "Managed services",
+      "Cost per request",
+      "Buy, build or wait?",
+    ],
+    caption: "A worker proposes a revision. A failed check sends it back for a limited repair or stops the run for human review. Approval applies only to the revision that passed. After release the owner can roll it back.",
+    sources: [
+      ["Vercel AI SDK — Issue #17898, blocked domains", "https://github.com/vercel/ai/issues/17898"],
+      ["Vercel AI SDK — Pull request #18033, main", "https://github.com/vercel/ai/pull/18033"],
+      ["Vercel AI SDK — Pull request #18035, v6", "https://github.com/vercel/ai/pull/18035"],
+      ["Vercel AI SDK — Pull request #18036, v5", "https://github.com/vercel/ai/pull/18036"],
+      ["Vercel — Building a software factory for AI SDK", "https://vercel.com/blog/building-a-software-factory-for-ai-sdk"],
+      ["StrongDM — Software Factory, scenarios and the Digital Twin Universe", "https://factory.strongdm.ai/"],
+      ["Dan Shapiro — The Five Levels, January 23, 2026", "https://www.danshapiro.com/blog/2026/01/the-five-levels-from-spicy-autocomplete-to-the-software-factory/"],
+      ["OpenAI — Symphony service specification, §§1–2", "https://github.com/openai/symphony/blob/main/SPEC.md"],
+      ["OpenAI — Symphony Elixir, How it works", "https://github.com/openai/symphony/blob/main/elixir/README.md"],
+      ["GitHub Docs — About protected branches", "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches"],
+      ["Stripe, Alistair Gray — Minions, Part 1", "https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents"],
+      ["Stripe, Alistair Gray — Minions, Part 2, Blueprints and CI", "https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2"],
+      ["OpenAI — An open-source spec for Codex orchestration, Symphony", "https://openai.com/index/open-source-codex-orchestration-symphony/"],
+      ["OpenAI, Ryan Lopopolo — Harness engineering", "https://openai.com/index/harness-engineering/"],
+      ["Git — git-worktree, description and details", "https://git-scm.com/docs/git-worktree"],
+      ["DORA — Software delivery performance metrics", "https://dora.dev/guides/dora-metrics/"],
+      ["GitHub Docs — Risks and mitigations for Copilot cloud agent", "https://docs.github.com/en/copilot/concepts/security-governance-and-network-settings/risks-and-mitigations"],
+      ["GitHub Docs — Secure use of GitHub Actions, environment secrets", "https://docs.github.com/en/actions/reference/security/secure-use"],
+      ["GitHub Docs — OpenID Connect for Actions", "https://docs.github.com/en/actions/concepts/security/openid-connect"],
+      ["GitHub Docs — Artifact attestations", "https://docs.github.com/en/actions/concepts/security/artifact-attestations"],
+      ["AGENTS.md — Project conventions", "https://agents.md/"],
+      ["Agentic AI Foundation — Agent Skills", "https://aaif.io/projects/agent-skills"],
+      ["Model Context Protocol — Introduction", "https://modelcontextprotocol.io/docs/getting-started/intro"],
+      ["Agent Client Protocol — Introduction", "https://agentclientprotocol.com/overview/introduction"],
+      ["Agent2Agent — What is A2A?", "https://a2a-protocol.org/latest/topics/what-is-a2a/"],
+      ["OpenTelemetry — Semantic conventions for GenAI agent spans", "https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-agent-spans.md"],
+      ["Spotify Engineering — Background Coding Agents, Honk Part 3, feedback loops", "https://engineering.atspotify.com/2025/12/feedback-loops-background-coding-agents-part-3"],
+      ["Yang et al. — (When) Should a Software Factory be Lights-off?, v1, §§3–4 and Table 1", "https://arxiv.org/html/2610.13668v1"],
+      ["METR — Many SWE-bench-Passing PRs Would Not Be Merged into Main", "https://metr.org/notes/2026-03-10-many-swe-bench-passing-prs-would-not-be-merged-into-main/"],
+      ["Spotify Engineering — Background Coding Agents, Honk Part 4, dataset migrations", "https://engineering.atspotify.com/2026/4/background-coding-agents-dataset-migrations-honk-part-4"],
+      ["Becker et al., METR — Measuring the Impact of Early-2025 AI on Experienced Open-Source Developer Productivity (PDF)", "https://metr.org/Early_2025_AI_Experienced_OS_Devs_Study-paper.pdf"],
+      ["METR — We are Changing our Developer Productivity Experiment Design", "https://metr.org/blog/2026-02-24-uplift-update/"],
+      ["He et al. — AI Writes Faster Than Humans Can Review, v4, §§III–IV and appendices A, C–D", "https://arxiv.org/html/2607.01904v4"],
+      ["Chen and Stratton — Artificial Intelligence in the Firm, November 19 working paper, §§4–5 (PDF)", "https://fion.ac/jellyfish.pdf"],
+      ["Faros AI — The AI Productivity Paradox", "https://www.faros.ai/blog/ai-software-engineering"],
+      ["Faros AI — The Acceleration Whiplash, ten takeaways", "https://www.faros.ai/blog/ai-acceleration-whiplash-takeaways"],
+      ["Faros AI — The Speed Trap, eight takeaways", "https://www.faros.ai/blog/ai-speed-trap-takeaways"],
+      ["Qodo — The 2026 State of AI Code Quality Report, survey summary", "https://www.qodo.ai/blog/state-of-ai-code-quality-report-2026/"],
+      ["Symphony — License", "https://raw.githubusercontent.com/openai/symphony/main/LICENSE"],
+      ["Attractor — License", "https://raw.githubusercontent.com/strongdm/attractor/main/LICENSE"],
+      ["StrongDM — Attractor repository", "https://github.com/strongdm/attractor"],
+      ["StrongDM — Attractor pipeline specification, §1.3", "https://github.com/strongdm/attractor/blob/main/attractor-spec.md"],
+      ["Zeroshot — License", "https://raw.githubusercontent.com/the-open-engine/zeroshot/main/LICENSE"],
+      ["The Open Engine — Zeroshot, software-change graph", "https://github.com/the-open-engine/zeroshot"],
+      ["Paperclip — License", "https://raw.githubusercontent.com/PaperclipAI/paperclip/master/LICENSE"],
+      ["Paperclip — Repository, architecture and FAQ", "https://github.com/PaperclipAI/paperclip"],
+      ["Kubernetes SIGs — Agent Sandbox, scope and components", "https://github.com/kubernetes-sigs/agent-sandbox"],
+      ["Agent Sandbox — License", "https://raw.githubusercontent.com/kubernetes-sigs/agent-sandbox/main/LICENSE"],
+      ["Mastra — Self-hosted Factory template, prerequisites and sandbox", "https://github.com/mastra-ai/template-factory-self-hosted"],
+      ["Kiro Crew — License", "https://raw.githubusercontent.com/kirodotdev/KiroCrew/main/LICENSE"],
+      ["Kiro — Crew agent backends", "https://kiro.dev/docs/crew/features/agent-backends/"],
+      ["Kiro — Shared Kiro Crew, access and attribution", "https://kiro.dev/docs/crew/shared-crews/"],
+      ["OpenHands — Core license", "https://raw.githubusercontent.com/OpenHands/OpenHands/main/LICENSE"],
+      ["OpenHands — Enterprise backend license, Free Trial", "https://raw.githubusercontent.com/OpenHands/enterprise/main/LICENSE"],
+      ["OpenHands — Pricing and plan comparison", "https://openhands.dev/pricing"],
+      ["Steve Yegge — Gas Town", "https://yegge.ai/gastown"],
+      ["Daytona — Archived repository and maintenance notice", "https://github.com/daytonaio/daytona"],
+      ["Daytona — v0.190.0 license", "https://raw.githubusercontent.com/daytonaio/daytona/v0.190.0/LICENSE"],
+      ["Factory — Workstreams", "https://docs.factory.com/workstreams/overview"],
+      ["Factory — Pricing", "https://factory.com/pricing"],
+      ["Warp — Self-hosting overview", "https://docs.warp.dev/factories/self-hosting/"],
+      ["Warp — Factories pricing, agent hours", "https://www.warp.dev/pricing"],
+      ["Cognition — Devin plans and pricing", "https://devin.ai/pricing"],
+      ["Cognition — Cognition for Government", "https://cognition.com/blog/cognition-for-government"],
+      ["Harness — Augment Code asset acquisition and Cosmos announcement", "https://www.harness.io/press-and-news/harness-acquires-augment-code"],
+      ["Blitzy — Sandbox announcement, pricing FAQ", "https://blitzy.com/blog/the-blitzy-sandbox-is-open-autonomous-software-development-at-no-cost"],
+      ["GitHub Docs — Enabling Agent Merge automatically with pull request policies", "https://docs.github.com/en/copilot/how-tos/copilot-on-github/set-up-copilot/configure-agent-merge"],
+      ["GitHub Docs — Copilot automations, availability and billing", "https://docs.github.com/en/copilot/concepts/agent-capabilities/agent-powered-workflows-and-operations/about-automations"],
+      ["OpenAI — Codex Cloud", "https://learn.chatgpt.com/docs/cloud"],
+      ["OpenAI — Agents API overview and pricing", "https://developers.openai.com/api/docs/guides/agents-api/overview"],
+      ["Anthropic — Pricing, Claude Managed Agents", "https://platform.claude.com/docs/en/about-claude/pricing"],
+      ["Google — Jules limits and plans", "https://jules.google/docs/usage-limits"],
+      ["Cursor — Run cloud agents on machines you manage", "https://cursor.com/blog/self-hosted-machines"],
+      ["Grok — Cursor is now Grok Build", "https://grok.com/news/cursor-is-now-grok-build"],
+      ["Anthropic — Choosing an agent environment", "https://platform.claude.com/docs/en/managed-agents/choosing-an-environment"],
+      ["Factory — Airgapped Deployment, network contract", "https://docs.factory.com/enterprise/airgapped-deployment"],
+      ["Warp — WarpBench, measuring coding agents", "https://www.warp.dev/factories/benchmarks/warpbench"],
+      ["Uber Engineering — Running a Software Factory Efficiently at Uber Scale", "https://www.uber.com/us/en/blog/efficient-software-factory/"],
+    ],
+  },
+  {
+    id: "sr-002", slug: "custom-agents", format: "study", art: "workflow",
     title: "Designing custom agents with Codex",
     summary: "How to split a multi-step workflow between application code and an agent that can act on its own.",
     tags: ["AI agents", "Architecture", "Codex"],
@@ -43,7 +149,7 @@ export const studies: Study[] = [
     ],
   },
   {
-    id: "sr-003", slug: "chatkit", art: "chat",
+    id: "sr-003", slug: "chatkit", format: "study", art: "chat",
     title: "Where ChatKit ends and your app begins",
     summary: "A closer look at what happens between sending a message and seeing an agent’s reply.",
     tags: ["Interfaces", "AI agents"],
@@ -59,7 +165,7 @@ export const studies: Study[] = [
     ],
   },
   {
-    id: "sr-004", slug: "agent-interfaces", art: "bridge",
+    id: "sr-004", slug: "agent-interfaces", format: "study", art: "bridge",
     title: "One interface, many agents",
     summary: "What changes when a desktop app needs to speak to both a coding agent and a general-purpose assistant?",
     tags: ["Protocols", "Interfaces"],
@@ -77,7 +183,7 @@ export const studies: Study[] = [
     ],
   },
   {
-    id: "sr-001", slug: "codex-ecosystem", art: "codex",
+    id: "sr-001", slug: "codex-ecosystem", format: "study", art: "codex",
     title: "Mapping the Codex ecosystem",
     summary: "A guide to the interfaces, runtimes, and tools behind Codex, and how they fit together.",
     tags: ["Codex", "Architecture", "AI agents"],
@@ -98,20 +204,21 @@ export const featured = studies.find(study => study.id === "sr-001")!;
 
 export const STUDIES_PER_PAGE = 8;
 
-export type LibraryView = { query: string; tag: string; page: number };
+export type LibraryView = { query: string; tag: string; format: Format | ""; page: number };
 
 export function libraryResults(
   catalog: readonly Study[],
-  { query = "", tag = "", page = 1 }: Partial<LibraryView> = {},
+  { query = "", tag = "", format = "", page = 1 }: Partial<LibraryView> = {},
   saved?: readonly string[],
 ) {
   const all = saved ? catalog.filter(s => saved.includes(s.id)) : catalog;
   const words = query.toLowerCase().match(/\S+/g) ?? [];
   const matches = all.filter(s => {
+    if (format && s.format !== format) return false;
     if (tag && !s.tags.includes(tag)) return false;
     if (!words.length) return true;
     const text = [
-      s.title, s.summary, s.question, s.finding, ...s.tags, ...s.outline,
+      formats[s.format], s.title, s.summary, s.question, s.finding, ...s.tags, ...s.outline,
       ...s.sources.map(([name]) => name),
     ].join(" ").toLowerCase();
     return words.every(word => text.includes(word));

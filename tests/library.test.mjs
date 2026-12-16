@@ -82,6 +82,22 @@ test("query and topic are applied before slicing, with safe bounds on stale page
   assert.deepEqual(empty.results, []);
 });
 
+test("Deep Dives are a searchable format across topics and Saved, before pagination", () => {
+  const collection = synthetic(60).map((s, i) => ({
+    ...s, format: i % 2 === 0 ? "deep-dive" : "study",
+  }));
+  const dives = collection.filter(s => s.format === "deep-dive");
+  const selected = dives.filter(s => s.tags.includes("Group A"));
+  const filter = { format: "deep-dive", query: "example", tag: "Group A" };
+  assert.equal(libraryResults(collection, filter).total, 10);
+  assert.deepEqual(libraryResults(collection, { ...filter, page: 2 }).results, selected.slice(8));
+  assert.deepEqual(libraryResults(collection, { query: "DEEP Dive", tag: "Group A" }).results, selected.slice(0, 8));
+  assert.deepEqual(libraryResults(collection, { format: "study", query: "deep dive" }).results, []);
+  const saved = ids(collection.slice(0, 10));
+  assert.deepEqual(libraryResults(collection, filter, saved).results, [collection[0], collection[6]]);
+  assert.deepEqual(libraryResults(collection, { format: "" }, saved).results, collection.slice(0, 8));
+});
+
 test("Saved respects IDs, filtering and shrinking collections", () => {
   assert.deepEqual(libraryResults(studies, {}, [featured.id, "unknown"]).results, [featured]);
   assert.deepEqual(libraryResults(studies, { query: "ecosystem" }, []).results, []);

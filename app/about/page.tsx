@@ -7,7 +7,8 @@ export default function About() {
     <article className="wrap about prose">
       <p className="eyebrow">About the library</p>
       <h1>Sequenzia Research</h1>
-      <p>We publish short studies that answer practical questions about AI, developer tools and interface design.</p>
+      <p>We research practical questions about AI, developer tools and interface design.</p>
+      <p>Short studies focus on one question. A Deep Dive follows a decision through real examples, compares approaches and explains where the evidence runs out.</p>
       <h2 id="method">How we publish</h2>
       <p>AI agents prepare new studies using only publicly available information. They compare papers, specifications, documentation and code. The site’s owner reviews each draft and its citations and decides what to publish.</p>
       <p>Look for “Research by AI agents” under the title. Our first four studies appear without a byline.</p>

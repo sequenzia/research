@@ -131,17 +131,51 @@ function bridge() {
       rect(-43,-47,86,94,white,2) + rect(-43,-47,86,94,i===3 ? shade : hatch,2) +
       rect(-28,-32,56,64,white) + repeat(6,j=>path(`M-17 ${j*8-21}h34`,1.6)))))).join("");
 }
-export const drawings = ["map", "compact", "workflow", "chat", "bridge", "codex"] as const;
+// A change on the main branch and the two backports it feeds.
+function factory() {
+  const branch = (x: number, y: number) =>
+    sheet(x,y,26,10,white,rect(-18,-18,36,36,hatch)) +
+    sheet(x,y-11,26,7,shade,dot(0,0,15,ink) + path("M-8 0l6 6L9 -6",3,'stroke="white"'));
+  const diff = rect(-24,-24,48,48,white,2) +
+    path("M-24 -13H24 M-16 -4h8m-4 -4v8 M-16 7h8 M-3 -4h18M-3 7h11M-3 15h14",2) +
+    repeat(3,i=>dot(i*5-18,-18,1));
+  return path("M-94 126V58H94V126 M0 58V115",2,dashed) +
+    path("M-94 126 0 168 94 126",1.5) + dot(0,168,4,white) +
+    sheet(0,58,36,13,shade,diff) + branch(-94,125) + branch(94,125) + branch(0,155);
+}
+
+// The article diagram uses the same revision marker for checking and approval.
+function factoryFlow() {
+  const label = (x:number,y:number,s:string,size=19) =>
+    `<text x="${x}" y="${y}" font-family="sans-serif" font-size="${size}" font-weight="600" text-anchor="middle" fill="currentColor" stroke="none">${s}</text>`;
+  const steps = ["Claim request", "Propose change", "Run checks", "Approve", "Release", "Monitor"];
+  const sequence = steps.map((s,i) => {
+    const y = 33 + i*58, revision = i===2 || i===3;
+    return rect(16,y-18,204,36,white,6) + label(revision ? 86 : 118,y+6,s) +
+      (revision ? rect(151,y-12,60,24,"#e2f4fa",4) + label(181,y+6,"rev 7",17) : "") +
+      (i<5 ? path(`M118 ${y+18}v20m-5 -6 5 6 5 -6`,1.7) : "");
+  }).join("");
+  return sequence + label(151,183,"Pass",16) +
+    path("M220 149H328V118m-5 6 5 -6 5 6 M252 91H222m6 -5-6 5 6 5 M328 149v55m-5 -6 5 6 5 -6",1.7) +
+    dot(328,149,3) + label(254,141,"Fail",16) +
+    rect(252,66,152,50,"#c7eaf5",6) + label(328,86,"Repair within",17) + label(328,105,"budget",17) +
+    rect(252,207,152,50,"#c7eaf5",6) + label(328,228,"Stop for a",17) + label(328,247,"human decision",17) +
+    label(347,182,"or",16) +
+    path("M220 323h31m-6 -5 6 5 -6 5",1.7,dashed) + label(331,329,"Roll back",16);
+}
+
+export const drawings = ["map", "compact", "workflow", "chat", "bridge", "codex", "factory", "factory-flow"] as const;
 export type Drawing = typeof drawings[number];
 
 export function illustration(name: Drawing) {
-  const color = {map:"#204ce0",compact:"#204ce0",codex:"#204ce0",workflow:"#693cc1",chat:"#007b70",bridge:"#ae551e"}[name];
+  const color = {map:"#204ce0",compact:"#204ce0",codex:"#204ce0",workflow:"#693cc1",chat:"#007b70",bridge:"#ae551e",factory:"#006589","factory-flow":"#075678"}[name];
   const hero = name === "map" || name === "compact";
-  const art = hero ? mapPlate(name === "compact") :
+  const art = name === "factory-flow" ? factoryFlow() : hero ? mapPlate(name === "compact") :
     group("translate(210 10)",group("translate(0 -6) scale(.75 .46)",guideLines(),'opacity=".38"') +
       (name === "workflow" ? orchestration() : name === "chat" ? chat() :
-        name === "bridge" ? bridge() : group("translate(0 -4) scale(.42)",stack())));
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${name === "compact" ? "635 474" : hero ? "695 474" : "420 210"}" color="${color}" stroke="currentColor" fill="none" stroke-linejoin="round">
+        name === "bridge" ? bridge() : name === "factory" ? factory() : group("translate(0 -4) scale(.42)",stack())));
+  const size = name === "compact" ? "635 474" : hero ? "695 474" : name === "factory-flow" ? "420 355" : "420 210";
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size}" color="${color}" stroke="currentColor" fill="none" stroke-linejoin="round">
     <defs>
       <pattern id="hatch" width="3" height="3" patternUnits="userSpaceOnUse">
         <path d="M0 3L3 0" stroke-width=".85"/>

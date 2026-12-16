@@ -1,0 +1,416 @@
+<Heading n={1} />
+
+A developer using Vercel’s AI SDK wanted to keep certain websites out of search results. The request became GitHub issue #17898 on July 24, 2026. Four days later, a maintainer had merged three pull requests. How much work had the team actually delivered? <Cite n={1} /> <Cite n={2} /> <Cite n={3} /> <Cite n={4} />
+
+Vercel’s software factory split the work among agents. One classified the request, another investigated it, and a third proposed a code change in a pull request (PR). The change translated the SDK’s `blockedDomains` option into the `blocked_domains` field the search provider expected. <Cite n={5} /> <Cite n={2} />
+
+A review agent checked what the SDK would send, including what happened if a developer left the new option out. A maintainer reviewed the evidence and merged the change. That took care of the main branch. Two older versions of the SDK still needed the feature. Applying a change to an earlier version is called a **backport**. <Cite n={5} /> <Cite n={2} />
+
+<table>
+  <caption>One feature delivered to three branches</caption>
+  <thead>
+    <tr><th scope="col">Release line</th><th scope="col">What happened</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Main · #18033</th>
+      <td>A maintainer approved the implementation and merged it on July 28. <Cite n={2} /></td>
+    </tr>
+    <tr>
+      <th scope="row">v6 · #18035</th>
+      <td>The backport applied in one commit. <Cite n={3} /></td>
+    </tr>
+    <tr>
+      <th scope="row">v5 · #18036</th>
+      <td>The first attempt hit a conflict. Vercel says the agent pushed a fix 17 minutes later. The maintainer reviewed and merged it. <Cite n={4} /> <Cite n={5} /></td>
+    </tr>
+  </tbody>
+</table>
+
+Vercel says it had sometimes skipped backports because resolving conflicts took too much effort. Four weeks into its project, the team credited the factory with 25–35% of weekly merges to main and more than half of weekly v6 merges. <Cite n={5} />
+
+Counting only new features would hide the maintenance work. Counting PRs as features would triple the apparent output. For this request, the useful measure is **one feature across three release lines**. To find out what users gained, we still need to know which versions shipped and whether the change held up.
+
+<Heading n={2} />
+
+A **software factory** keeps track of a request as it moves from a queue to a coding agent, through checks and on to a decision. At each step it can advance the work, send it back for repair or ask a person to take over. A person can still initiate work and retain the final say. This working definition covers Vercel’s human-approved process and StrongDM’s more autonomous one. <Cite n={5} /> <Cite n={6} />
+
+Dan Shapiro called the most autonomous end of his scale a “dark factory,” where specifications go in and software comes out. That is one practitioner’s way of describing autonomy. It says little about how a team knows the specification was right. For a buyer, it is more useful to ask separately who chooses the work, who defines success and who can put a change into production. <Cite n={7} />
+
+A coding agent can already edit files and run tests. The **harness** gives it tools, context and a way to act on results. The **orchestrator** tracks jobs, assigns workers and handles interruptions. The repository and release system can enforce which results are acceptable. These responsibilities can live in a few scripts or several services. <Cite n={8} /> <Cite n={9} /> <Cite n={10} />
+
+Imagine the worker stops just after opening a PR. Can its replacement find that PR, see which checks passed and tell whether anyone approved it?
+
+### Where to put the rules
+
+**Stripe fixes some steps in code.** Its Minions work unattended during a run. Stripe’s workflow, called a blueprint, can ask a model to implement a change or diagnose a failure while code always invokes the configured linters and pushes the branch. If the first continuous integration (CI) run fails without an automatic fix, the agent gets one more repair attempt. After the second CI run, a person takes over. Stripe reports that people review Minion changes. <Cite n={11} /> <Cite n={12} />
+
+**OpenAI gives the agent a wider assignment.** Its Symphony team describes finding narrow, predetermined agent steps too restrictive. A single issue might require several PRs, a response to feedback, or an investigation that produces no code. Ticket states and dependencies still decide when work is eligible to start. The agent can then pursue an objective using the available tools. <Cite n={13} />
+
+Neither team compared the two approaches under equal conditions. Our recommendation is to fix the **conditions for advancing** and let the worker decide how to satisfy them. A worker can choose where to look for a bug. It should need a separate decision to weaken the test that would have detected it.
+
+### How much human review?
+
+On February 9, 2026, Stripe reported merging more than 1,000 PRs per week written entirely by Minions and reviewed by humans. Ten days later it reported more than 1,300. Those are two snapshots of weekly volume. Neither gives the number of attempted tasks or the time each reviewer spent. <Cite n={11} /> <Cite n={12} />
+
+OpenAI’s separate harness engineering account describes an internal beta built from scratch. Over five months the team reported roughly 1,500 merged PRs and about a million lines across the product, infrastructure, tooling and documentation. Human PR review was optional. The authors say quality assurance became a constraint and describe making the interface, logs and metrics accessible to agents. Their estimate of the manual effort saved has no parallel hand-built product for comparison. <Cite n={14} />
+
+StrongDM describes agents working from specifications and scenarios without human code review. Its account puts the design burden on the scenarios and the environment used to judge them. These three accounts establish that different policies are in use. They do not tell a team handling a new class of change which policy will have the lowest rate of incidents. <Cite n={6} /> <Cite n={12} /> <Cite n={14} />
+
+<Heading n={3} />
+
+The smallest version of our proposed design needs one issue queue, a worker, the team’s existing CI, a protected branch and a named reviewer. Add a separate service when a decision needs a different owner or stronger isolation.
+
+<Diagram />
+
+### Seven decisions in a run
+
+1. **Claim a specific request.** Save the requester, repository, target branch, acceptance criteria, risk owner and allowed scope. Deduplicate repeated notifications. For the Vercel feature, “support blocked domains” also requires a decision about existing filters and older releases. Mark an unresolved decision as blocked. <Cite n={1} /> <Cite n={2} />
+2. **Create a run.** Give each attempt its own identity and a link to the request. Record the starting commit, the policy version, the worker and the budget. Limit the number of open jobs by what CI and reviewers can absorb. Symphony’s specification covers dispatch, concurrency and recovery from tracker and filesystem state. <Cite n={8} />
+3. **Prepare the environment.** Give the worker a clean checkout, task-specific credentials and only the tools required for this stage. Stripe prewarms development machines for both engineers and agents, restricts network access and keeps production resources out of reach. A Git worktree gives a separate checkout but shares repository data. Treat operating-system, network and credential isolation as separate choices. <Cite n={12} /> <Cite n={15} />
+4. **Supply the relevant context.** Point to the commands and examples for the affected directories. OpenAI describes a short `AGENTS.md` that directs the agent to maintained documents. Its custom linters explain fixes and enforce dependency rules. This gives the next worker a way to discover a constraint and get specific feedback when it violates it. <Cite n={14} />
+5. **Check the candidate.** Run fast checks before expensive integration tests. Have a separately controlled process evaluate the acceptance cases. Save the exact revision and test suite version with the results. A failure should identify what went wrong, how much budget remains and who decides whether to continue. Stripe’s two CI rounds are one implementation choice. <Cite n={12} />
+6. **Authorize a revision.** Have the merge rule verify the current diff, required checks and eligible reviewer. GitHub lets repository owners dismiss stale approvals when the diff changes. A worker that pushes another patch after approval should expect a fresh decision. Configure this explicitly. <Cite n={10} />
+7. **Release and observe.** Keep release credentials with the delivery system. Link the merged revision to its deployed artifact, affected versions and rollback owner. For a library, check the published package for each supported line. For a service, watch the affected behavior during rollout. A successful merge ends only the review stage. <Cite n={4} /> <Cite n={16} />
+
+### Recovering after an interruption
+
+OpenAI’s Elixir reference implementation illustrates a subtle failure mode. When an agent needs a decision, the orchestrator records that it is blocked. That map lives in memory. After a restart, an issue still marked active in the tracker may be picked up again. The specification allows recovery without restoring the exact scheduler state. Eligibility to run again says nothing about whether the blocked action was authorized. <Cite n={8} /> <Cite n={9} />
+
+Store the decision outside the worker. On restart, look up the request and target branch, reconcile open PRs and completed actions, and check the latest revision before proceeding. A successful upload followed by a lost acknowledgement should lead to a lookup before another upload. A missing approval should leave the job waiting. An expired budget should end the run even if the worker can still produce useful code.
+
+### Who can authorize a release?
+
+An issue can contain instructions written by someone who has no right to change a release policy. GitHub documents this prompt injection risk for its cloud agent. Treat text from tickets and logs as input. Derive the worker’s permissions from the identity and policy attached to the job. A worker should never be able to grant itself deployment credentials by editing a patch. <Cite n={17} />
+
+For example, a GitHub Actions environment can withhold its secrets until a required reviewer approves the job. A deployment workflow can request short-lived credentials from a cloud provider using OpenID Connect. A build can also produce a signed attestation tying its output to a particular repository, commit and workflow. That record answers where the artifact came from. The tests and review still have to establish what it does. <Cite n={18} /> <Cite n={19} /> <Cite n={20} />
+
+Here is a proposed division of authority for a first deployment. Reclassify the job if the diff changes its scope.
+
+<table>
+  <caption>Proposed review policy by type of change</caption>
+  <thead>
+    <tr><th scope="col">Change</th><th scope="col">Where to stop</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Reversible formatting within an approved directory</th>
+      <td>Let checks run unattended. Route the diff to the normal maintainer.</td>
+    </tr>
+    <tr>
+      <th scope="row">Product behavior or a backport with conflicts</th>
+      <td>Require an owner to inspect the behavior and the evidence for each affected version.</td>
+    </tr>
+    <tr>
+      <th scope="row">A change to dependencies, permissions, CI policy or the tests used to approve this very PR</th>
+      <td>Require separate review by the owner of the affected control. Avoid granting that role to the worker.</td>
+    </tr>
+    <tr>
+      <th scope="row">An irreversible migration</th>
+      <td>Let the worker prepare a proposal. Keep the go-ahead and recovery decision with the accountable operator.</td>
+    </tr>
+  </tbody>
+</table>
+
+### Which interfaces have to agree?
+
+In a small setup, a repository instruction file can explain local conventions and an Agent Skill can package a reusable procedure. When you add services, identify what needs to communicate. <Cite n={21} /> <Cite n={22} />
+
+- **Application to tool.** The Model Context Protocol (MCP) connects an AI application to tools and data. <Cite n={23} />
+- **Editor to coding agent.** The Agent Client Protocol (ACP) lets a client such as an editor communicate with a coding agent. <Cite n={24} />
+- **Agent to agent.** Agent2Agent (A2A) describes how agents communicate with one another. <Cite n={25} />
+
+For a replacement worker, ask what happens to a pending permission request, a cancellation and a partial result. Keep the decision record readable even if you switch observability tools. OpenTelemetry labels its GenAI agent span conventions as under development. Pin the schema used to interpret old traces. <Cite n={26} />
+
+<Heading n={4} />
+
+Return to Vercel’s domain filter. A test can show the SDK accepts a new option even when the SDK silently drops it. To catch that mistake, inspect the request the SDK sends to the provider. Vercel also describes a live search using an excluded domain. Each check covers a different part of the path. A single search that omits a domain would be weak evidence on its own, since the same search might have omitted that site anyway. <Cite n={5} /> <Cite n={2} />
+
+We would ask the reviewer to check five things.
+
+<table>
+  <caption>Checks for the domain filter</caption>
+  <thead>
+    <tr><th scope="col">Question</th><th scope="col">Evidence to request</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Can existing callers upgrade safely?</th>
+      <td>Compare a request with no new option against a known-good request from the previous version.</td>
+    </tr>
+    <tr>
+      <th scope="row">Does the new option reach the provider?</th>
+      <td>Capture the outgoing request with a controlled test double. Check the translated field and its value.</td>
+    </tr>
+    <tr>
+      <th scope="row">Do the options interact correctly?</th>
+      <td>Check blocked-only, allowed-only and combined inputs against an agreed contract. Return ambiguous combinations to the owner.</td>
+    </tr>
+    <tr>
+      <th scope="row">Would the check detect a broken change?</th>
+      <td>In a disposable copy, remove the translation and confirm the independent check fails for the expected reason.</td>
+    </tr>
+    <tr>
+      <th scope="row">Can each release line ship?</th>
+      <td>Check the actual package on each branch. Repeat the relevant checks after conflict resolution.</td>
+    </tr>
+  </tbody>
+</table>
+
+**Who wrote the requirement? Who runs the check? Who can accept the result?**
+
+Giving a second model a fresh conversation helps it form another view. Both models might still rely on the same incorrect example. Keep important acceptance cases and the rules that enforce them outside the worker’s edit permissions. A change to those cases deserves its own review.
+
+### When a model judges another model
+
+StrongDM describes keeping end-to-end scenarios outside the codebase and running them against simulated services such as Slack and Okta. It estimates how often the resulting behavior would satisfy the user. This approach makes a rare service failure easier to reproduce. It also creates a maintenance obligation. When the real service changes, who updates the simulation and checks whether yesterday’s passing scenario still means anything? <Cite n={6} />
+
+Spotify reports that its judge rejected about a quarter of thousands of Honk sessions and that about half of those recovered after feedback. The team also says it had yet to evaluate the judge itself. Those figures measure interventions and subsequent recovery. They leave open how often the judge blocked a good patch or accepted a bad one. <Cite n={27} />
+
+Two studies put bounds on what we can infer from an automated pass.
+
+- **Can an agent find a known bug?** Yang and colleagues’ CRBugBench includes a public-repository subset of 1,000 tasks from 98 repositories. In that subset, the best standalone configuration surfaced 79.6% of bugs originally caught before merge and 64.2% of bugs found after merge within its top five findings. A panel of three models matched findings to known bugs. These are detection rates on a curated set. They cannot tell us the probability that a new PR contains a defect. <Cite n={28} />
+- **Would a maintainer accept a passing patch?** METR had four maintainers from three repositories review 296 agent-generated PRs. It used 47 previously merged human patches to account for variation in reviewer decisions. Even after adjustment, the authors estimated that roughly half of passing patches would still need changes. The agents dated from 2024–25 and could not respond to those reviews. This estimates first-pass acceptability under that setup. <Cite n={29} />
+
+For a high-consequence change, require a reviewer to name what the checks could miss. During a schema migration, the new writer may pass every test while an older reader can no longer open its output.
+
+### When to narrow the assignment
+
+Sometimes the most useful decision is to stop. During a dataset migration at Spotify, Scio pipelines varied so much that the team paused automation for that framework. For the more standardized dbt and BigQuery Runner pipelines, a repurposed migration guide still left room for incorrect field mappings. The team provided explicit tables and left ambiguous choices to people. <Cite n={30} />
+
+Spotify reports rolling out 240 automated migration PRs. Build-time unit tests were scarce in those repositories, so the downstream teams still had to test the changes manually before merging. The reusable asset here was the mapping table. An engineering lead considering a similar project should budget time for the people who know what each field means. <Cite n={30} />
+
+<Heading n={5} />
+
+A team can finish more patches in a week and still make users wait longer. To see how, separate **authoring**, **waiting for a decision** and **delivering a usable change**. Most studies here follow teams adopting AI tools. They cannot isolate the effect of a whole software factory.
+
+### Faster for whom?
+
+In a randomized study of early-2025 tools, Becker and colleagues at METR found that 16 experienced open-source contributors took 19% longer when allowed to use AI across 246 tasks in familiar projects. The study randomized access by task. It addresses a particular group of maintainers and tools. <Cite n={31} />
+
+METR’s February 2026 update on later tools reported estimated changes in elapsed time of −18% for ten returning developers and −4% for 47 new participants. The reported intervals extended from −38% to +9% and from −15% to +9%, respectively. Developers’ willingness to work without AI and the difficulty of timing concurrent sessions complicate the comparison. Both intervals include the possibility of no change. <Cite n={32} />
+
+### How a queue can appear to get faster
+
+He and colleagues followed one firm between January 2024 and April 2026. They observed 802 developers and 196,212 non-bot PRs. Their estimation sample included 564 developers with at least three active months. From the early-2025 baseline to April 2026, authored PRs per active developer rose from 21.2 to 44.3 a month. The company had explicitly set a goal of doubling merged PRs per engineer, so there was also a direct incentive to change this metric. <Cite n={33} />
+
+The share of PRs with a human review fell from 89% to 68%. Automated coverage rose from about 19% to 84%. A PR could receive both. Overall, the slowest changes started moving faster after a peak in cycle time. <Cite n={33} />
+
+But for PRs with a written human review comment, the 90th percentile remained around 73 hours, up from about 63. In other words, one in ten of those changes still took roughly three days or more. Fewer changes had to go through that queue. The paper also warns that reverts and follow-up patches only capture part of the quality picture. <Cite n={33} />
+
+That is a reason to put **review coverage beside review time**. If a dashboard shows faster completion, check whether the share of work receiving an equivalent review changed. Then ask whether the work routed around review was low risk.
+
+### From code to completed requests
+
+Chen and Stratton’s November 2026 working paper draws on data from 655 firms. Comparing earlier and later adopters, the authors estimate that twelve months after adoption, coding agents added 35.7% to PRs opened and 26.0% to PRs merged per worker-month beyond the effect of assistants. Their estimate for Jira issues resolved was smaller at 13.7% and statistically uncertain. Time from PR submission to merge increased by an estimated 1.99 days against a baseline of 3.56 days. <Cite n={34} />
+
+Issues differ in size and can bundle multiple changes, just as the Vercel request did. Subtracting one percentage from another would not yield a percentage of wasted work. The useful signal is that the conclusion changes with the unit of measurement. <Cite n={34} /> <Cite n={5} />
+
+### What industry reports add
+
+Faros AI’s 2025 summary covered more than 10,000 developers across 1,255 teams. Comparing each team’s two highest and two lowest adoption quarters, Faros reported 98% more merges per developer and 91% longer review time with higher AI adoption. <Cite n={35} />
+
+A later analysis compared each organization’s lowest and highest adoption periods over two years, covering 22,000 developers and more than 4,000 teams. It reported a 441.5% increase in median time **in** review and a 156.6% increase in median time **to first** review. The reported 31.3% increase in merges without review is a relative change. It does not mean that 31.3% of all PRs went unreviewed. <Cite n={36} />
+
+Faros’s subsequent twelve-month analysis examined organizations already using AI heavily. It reported higher deployment frequency alongside longer quality assurance time. Teams using automated review heavily also saw faster first reviews and lower change failure rates, an association the authors explicitly describe as correlational. These analyses have different comparisons and should be read separately. <Cite n={37} />
+
+In a Censuswide survey for Qodo of 500 US developers and 300 US engineering leaders at organizations using AI, 26% in each group picked review and validation as the main constraint. It was the most frequent answer. Nearly three quarters chose something else. Look at where work is actually waiting before adding another reviewer or buying more worker capacity. <Cite n={38} />
+
+<Heading n={6} />
+
+Once you know where work waits, you can choose which part of the process to automate. For each open-source project, ask what code is available, what you have to operate and which services still hold authority.
+
+This comparison draws on public documentation and license files checked December 15, 2026. We did not install or benchmark the projects.
+
+### Scheduling and review
+
+<table className="comparison">
+  <caption>Open-source tools for scheduling and review</caption>
+  <thead>
+    <tr><th scope="col">Project</th><th scope="col">What the project supplies</th><th scope="col">What to resolve before use</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Symphony · Apache 2.0 <Cite n={39} /></th>
+      <td data-label="What the project supplies">An orchestration specification and an evaluation prototype. The Elixir version lists adapters for Linear, GitHub Issues, Jira Cloud, Asana and GitLab. <Cite n={8} /> <Cite n={9} /></td>
+      <td data-label="What to resolve before use">Decide how blocked work survives restarts and who may invoke tracker actions. The prototype uses host-side credentials for those actions. <Cite n={9} /></td>
+    </tr>
+    <tr>
+      <th scope="row">Attractor · Apache 2.0 <Cite n={40} /></th>
+      <td data-label="What the project supplies">Specifications for a pipeline, coding agent and model client. The pipeline uses a DOT graph, checkpoints after nodes and optional human decisions. <Cite n={41} /> <Cite n={42} /></td>
+      <td data-label="What to resolve before use">Select or build an implementation. Budget separately for the scenario library and service simulations described by StrongDM. <Cite n={6} /></td>
+    </tr>
+    <tr>
+      <th scope="row">Zeroshot · MIT <Cite n={43} /></th>
+      <td data-label="What the project supplies">Its software-change workflow separates implementation from acceptance and code review. The reviewers work in parallel with fresh context and can send work back for repair. <Cite n={44} /></td>
+      <td data-label="What to resolve before use">Identify who controls the acceptance criteria, which results prevent a merge and how many repairs the workflow permits.</td>
+    </tr>
+    <tr>
+      <th scope="row">Paperclip · MIT <Cite n={45} /></th>
+      <td data-label="What the project supplies">A general agent management system with roles, approvals, spending controls and multiple organizations per installation. <Cite n={46} /></td>
+      <td data-label="What to resolve before use">Determine how company-level access checks translate to repository permissions, worker isolation and a binding merge decision.</td>
+    </tr>
+  </tbody>
+</table>
+
+Zeroshot shows how to separate review from implementation. Paperclip shows how to set budgets and permissions. If two teams must keep their code, credentials and data separate, ask how the combined system enforces that boundary.
+
+### Where work actually runs
+
+**Kubernetes Agent Sandbox** manages the lifecycle of environments and offers claims and warm pools. It delegates low-level isolation to runtimes such as gVisor or Kata through a Kubernetes `RuntimeClass`. The project is Apache 2.0. Check the runtime the cluster actually assigns to the job. <Cite n={47} /> <Cite n={48} />
+
+**Mastra’s self-hosted Factory template** includes authentication through WorkOS in its setup. The template warns that its local sandbox executes commands as the server user with access to that user’s files and network. A signed-in user can therefore start a job in an environment with broader access than the application interface suggests. The maintainers recommend an isolated provider for a shared host. <Cite n={49} />
+
+**Kiro Crew** publishes Apache 2.0 code. Kiro’s backend guide lists Kiro CLI as the default and other backends as experimental, with different capabilities. Its Shared Crew guide describes individual attribution alongside a common operating-system account, files, tools and credentials. A log can identify who approved something even when the runtime cannot limit access separately for each person. <Cite n={50} /> <Cite n={51} /> <Cite n={52} />
+
+**OpenHands** illustrates why license scope matters. The core repository carries an MIT license. A separate enterprise backend uses a PolyForm trial license that requires a commercial license beyond 30 days per calendar year. The pricing page distinguishes a single or shared identity from the multi-user features in Teams. Inventory the components you intend to deploy before estimating the cost of operating them. <Cite n={53} /> <Cite n={54} /> <Cite n={55} />
+
+### What happens when a project changes direction?
+
+Steve Yegge describes Gas Town as retired and points to Gas City as its successor. Daytona says it moved core development to a private codebase in June 2026 and archived the public repository on October 3. Its v0.190.0 source still carries the GNU Affero GPL v3. Access to an existing version and access to future maintenance are separate purchasing questions. <Cite n={56} /> <Cite n={57} /> <Cite n={58} />
+
+Keep an exportable job history, a set of acceptance cases the team owns and a record of which model and worker produced each revision. Ask how to resume open requests if the orchestrator disappears. A replacement that can read the repository may still be unable to recover earlier approvals.
+
+<Heading n={7} />
+
+A team may want to keep its own checks and release process while handing off scheduling or execution. Ask each vendor to walk through the same task. Who chooses the work, where does code run, what can halt a job and who can merge?
+
+Prices below are public US dollar rates checked December 15, 2026. Compare what each plan includes before comparing the numbers.
+
+### Buying a workflow
+
+<table className="comparison">
+  <caption>Workflow services and their billing terms</caption>
+  <thead>
+    <tr><th scope="col">Offering</th><th scope="col">Documented scope</th><th scope="col">Cost or control to check</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Factory</th>
+      <td data-label="Documented scope">Workstreams splits a goal into coordinated agent sessions and brings back PRs. <Cite n={59} /></td>
+      <td data-label="Cost or control to check">Teams lists $60 per month plus $40 per person, up to ten seats. Ask which administrative features require a different plan. <Cite n={60} /></td>
+    </tr>
+    <tr>
+      <th scope="row">Warp Factories</th>
+      <td data-label="Documented scope">Teams can run workers on their own infrastructure while Warp hosts the control plane and retains run metadata. <Cite n={61} /></td>
+      <td data-label="Cost or control to check">Start charges $3.50 per agent-hour plus inference and hosted compute. Scale lists $250 per team per month, $150 of included usage and $3 per agent-hour plus inference and hosted compute. Parallel workers accrue time individually. <Cite n={62} /></td>
+    </tr>
+    <tr>
+      <th scope="row">Devin</th>
+      <td data-label="Documented scope">A team shares usage credits. Cognition separately documents Devin availability in AWS GovCloud. <Cite n={63} /> <Cite n={64} /></td>
+      <td data-label="Cost or control to check">Teams lists $80 a month for up to 100 members. Usage draws from the shared pool and admins can buy more. Verify the terms for the required environment. <Cite n={63} /></td>
+    </tr>
+    <tr>
+      <th scope="row">OpenHands Teams</th>
+      <td data-label="Documented scope">Self-hosting, role-based access control, single sign-on and budgets for one organization. <Cite n={55} /></td>
+      <td data-label="Cost or control to check">$500 per month including ten people, $50 for each additional seat and a limit of 5,000 sessions per month. Account separately for model usage and hosting. <Cite n={55} /></td>
+    </tr>
+    <tr>
+      <th scope="row">Harness Cosmos</th>
+      <td data-label="Documented scope">Harness describes planning, implementation, tests and a PR ready for the merge decision. It describes delivery as a further handoff to other agents. <Cite n={65} /></td>
+      <td data-label="Cost or control to check">Get current terms for the specific stages. Harness acquired selected Augment assets, including Cosmos, Auggie and the Code Context Engine, in October. <Cite n={65} /></td>
+    </tr>
+  </tbody>
+</table>
+
+For large modernization programs, also check the duration and staffing behind the headline price. Blitzy’s FAQ describes a $250,000 structured pilot lasting six months. It separately calls $500,000 and $5 million typical **annual** investments for its commercial and enterprise offerings. Those are vendor illustrations for distinct engagements. Ask what happens to onboarding costs and the delivery team after the pilot. <Cite n={66} />
+
+### Adding workers to an existing process
+
+**GitHub.** Copilot cloud agent produces draft changes that require human review and merge. The separately named Agent Merge feature can address failures, conflicts and review comments to keep a PR ready. For eligible private and internal repositories, Copilot automations consume GitHub AI Credits and Actions minutes. A per-run credit limit stops a running job. Daily, weekly and monthly limits prevent new starts while existing jobs can continue. <Cite n={17} /> <Cite n={67} /> <Cite n={68} />
+
+**OpenAI.** Codex Cloud lets a user inspect changes, ask for follow-up work and open a PR. For an application that manages its own queue, the Agents API manages sessions and recovery while the application supplies tools and picks the environment. The API lists model, tool and hosted sandbox charges separately. Price the route the team intends to use. <Cite n={69} /> <Cite n={70} />
+
+**Anthropic.** Direct hosted Claude Managed Agents pricing lists $0.08 per hour that a session is running, plus model usage and applicable tools. This figure covers a runtime component. Comparing it to a vendor’s total cost per completed PR would leave out most of the accounting. <Cite n={71} />
+
+**Google.** Jules lists 15, 100 and 300 tasks per rolling 24 hours for Free, Pro and Ultra respectively, with concurrency limits of 3, 15 and 60. The documented paid upgrade route requires an individual Gmail account. Confirm that your organization can use the intended account type before planning around the higher limits. <Cite n={72} />
+
+### What does self-hosted mean?
+
+Trace a single file read. Which machine opens the file? Which service receives the text? Who retains the transcript, action history and billing metadata?
+
+- Cursor’s Self-Hosted Machines announcement describes local execution with planning and inference remaining in its cloud. Tool results can include code. The November 30 Grok Build announcement confirms the rename and continued third-party model support. Check current contract terms for the configuration you would deploy. <Cite n={73} /> <Cite n={74} />
+- Anthropic distinguishes running the sandbox from running the Managed Agents service. Even with the service hosted by the customer, its default model requests still send conversation history and tool results to Anthropic. <Cite n={75} />
+- Factory documents a special offline Droid build for customer-provided model endpoints. Its network contract assigns the customer responsibility for enforcing isolation. Verify which connected features the proposed deployment can use. <Cite n={76} />
+
+For sensitive repositories, require a data-flow diagram spanning the worker, model, tools, session store and operational logs. The location of the worker answers just the first question.
+
+<Heading n={8} />
+
+A seat, an agent-hour and a merged PR each describe a different expense. To compare approaches, start with the work you need delivered.
+
+Warp reports reducing its internal cost per completed PR from about $80 to $30 after changing its default model choice. It describes a benchmark built from 30 historical tasks and says the merge rate held steady while its model-based scores improved. That is useful evidence for the decision Warp made. It leaves open the cost of human review, the rate of defects after release and what another team would spend on a different mix of work. <Cite n={77} />
+
+Uber pairs cost per outcome with volume and a quality measure. For its code reviewer it uses historical changes containing known bugs and looks at precision, recall, cost, latency and distracting findings. The right denominator depends on the service. A review tool should get credit for a useful finding even when that finding prevents a merge. <Cite n={78} />
+
+### A proposed cost model
+
+Pick a comparable class of work and agree on what counts as accepted before starting. For a backport, one unit might be a requested fix delivered to **all required branches** that remains in place for an agreed observation window. Count supported branches separately so maintenance work stays visible.
+
+**Cost per retained request** = total cost of all attempts for the cohort ÷ requests that met acceptance criteria and remained in service through the observation window.
+
+Include the allocated subscription, model and tool charges, execution and CI, review and repair time, platform maintenance and incident response. Deduct included credits only once. Include abandoned work in the numerator. Show unfinished work separately until the window closes. If nothing qualifies, report the spend and zero qualifying requests. A unit price would be undefined.
+
+### A worked example
+
+Suppose ten requests start, eight reach users and one of those eight is rolled back. The team spends $300 on services and six hours at $100 an hour on review, repair and support. These figures are hypothetical.
+
+<aside className="cost-example" aria-label="Two ways to calculate cost">
+  <div><span>Services per shipment</span><strong>$37.50</strong><span>$300 ÷ 8 shipped</span></div>
+  <div><span>Total per retained request</span><strong>≈ $129</strong><span>($300 + $600) ÷ 7 retained</span></div>
+</aside>
+
+Both numbers describe the same ten requests. The second includes the people who made the changes usable and counts only the changes that stayed in service.
+
+### A scorecard for a team lead
+
+<table>
+  <caption>Delivery measures to read together</caption>
+  <thead>
+    <tr><th scope="col">Decision</th><th scope="col">Measures to read together</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Can we start more work?</th>
+      <td>Eligible requests, starts, work in progress, oldest waiting request, CI wait and time to first reviewer.</td>
+    </tr>
+    <tr>
+      <th scope="row">Is review keeping up?</th>
+      <td>Median and 90th-percentile wait, share with a human comment, share automatically reviewed, share with neither and reviewer minutes per accepted request. Show overlaps.</td>
+    </tr>
+    <tr>
+      <th scope="row">Is the factory solving the right problem?</th>
+      <td>Requests accepted by their owner, release lines served, reopened requests and reasons for rejection. Split by task type and risk.</td>
+    </tr>
+    <tr>
+      <th scope="row">Is delivery getting safer?</th>
+      <td>Changes needing immediate intervention, unplanned deployments caused by incidents, recovery time and defects discovered later. Keep the observation period visible.</td>
+    </tr>
+    <tr>
+      <th scope="row">Are costs improving?</th>
+      <td>All-in cost per retained request, failed attempts, time spent maintaining the checks and the proportion of spend attributable to retries.</td>
+    </tr>
+  </tbody>
+</table>
+
+Keep the service-level measures separate from the request-level ones. DORA defines change lead time from commit to production and tracks deployment frequency, failed deployment recovery time, change fail rate and deployment rework rate. One deployment can contain many requests. A rollback may affect several of them. Link the records before attributing an incident to a particular change. <Cite n={16} />
+
+<Heading n={9} />
+
+**Buy a managed workflow** when the work is well specified and operating it across teams is the costly part. Require the vendor to show how the proposed plan enforces access, isolates jobs, stops spending, exports records and hands a revision to the existing release process. Ask for an example of a failed run. A successful demo can skip every one of those decisions.
+
+**Assemble the missing pieces** when the team already has reliable CI, a queue and release controls, and needs a custom way to schedule work or check domain behavior. One possible design combines a Symphony-style dispatcher, a replaceable worker, separately owned acceptance cases and protected branches. Use the existing platform for isolation if it meets the required boundary. Assign maintainers for the adapters, tests and recovery path. <Cite n={8} /> <Cite n={10} />
+
+**Wait** when the team cannot explain the correct result, review the work in time or reverse an incorrect release. A migration with unresolved field meanings is a reason to write a mapping table. A long CI queue is a reason to look at test selection and capacity. Adding workers to either situation can make the backlog harder to understand. <Cite n={30} /> <Cite n={12} />
+
+### How to run a small pilot
+
+This is a proposed exercise for your team. Sequenzia Research did not run the pilot or test the products.
+
+1. **Choose one queue.** Start with a recurring, reversible change. Define exclusions for ambiguous requirements and changes to access, release policy or irreversible data. Record every eligible request, including those that fail or are handed back.
+2. **Choose a comparison.** Use comparable work handled by the current process. Where feasible, randomly assign eligible requests within the same repository and risk class. Keep the same acceptance checks and observation window. Describe changes in reviewers, models and CI capacity.
+3. **Start with draft PRs.** Leave the release decision with the normal owner. For each proposal, include the requirement, the diff, the checks and their versions, residual uncertainty, cost so far and a rollback plan. Set spending and retry limits before the first run.
+4. **Rehearse a failure in a disposable environment.** Pause for approval. Restart the scheduler. Deliver the same event twice. Then change the patch after approval. Look for one request, no duplicate external action and a fresh approval on the changed revision. Ask how an operator can stop the job and recover the evidence.
+5. **Decide in advance what would stop expansion.** Stop for a missing authorization or an inability to identify the deployed revision. Pause new starts if review age or CI wait exceeds the team’s agreed limit. Expand one class of work at a time only if retained delivery improves without unacceptable changes in cost, review effort or failures. Report raw counts alongside percentages and leave rare-incident conclusions open when the sample is small.
+
+Go back to the user who wanted to exclude websites from search. Three merged PRs tell us how the team handled the request. The factory should also help the maintainer answer the question that user cares about. **Does the filter work in the version I use?**

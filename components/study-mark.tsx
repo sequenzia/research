@@ -4,6 +4,13 @@ import type { Study } from "@/lib/catalog";
 // library plates. The larger explanatory figure and caption stay in the text.
 export function StudyMark({ art }: Pick<Study, "art">) {
   const details = {
+    factory: (
+      <>
+        <path d="M-32 23V-23H32V23M0-23V23" strokeWidth="4"/>
+        <circle cy="-23" r="11" fill="currentColor"/>
+        {[-32,0,32].map(x => <circle key={x} cx={x} cy="23" r="9" fill="white" strokeWidth="4"/>)}
+      </>
+    ),
     codex: (
       <>
         <path d="M-33 -16 -12 3 -33 22 M1 22H29" strokeWidth="7"/>
