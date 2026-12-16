@@ -1,6 +1,13 @@
 # Sequenzia Research
 
-Keep the lab’s AI studies readable without sign-in or JavaScript. Bookmarks stay in the reader’s browser. The owner decides what goes public.
+For now, Sequenzia Research publishes studies that AI agents prepare from publicly available information. The owner decides what goes public. Keep studies readable without sign-in or JavaScript. Bookmarks stay in the reader’s browser.
+
+## Research a question
+
+- Work from existing public evidence only. Open the actual papers, specifications, official documentation, public code or datasets. Use sources readers can check without an account, subscription or special access. Never use private files, member discussions or unpublished work as evidence.
+- Leave original experiments, benchmarks, interviews and data collection out of scope. Attribute reported results to the people who produced them. Present suggested tests as ideas for readers. Never imply Sequenzia ran them.
+- Lead with the question and the clearest answer the sources support. Check factual claims against current primary sources and cite them beside each claim. Separate what the sources report from the agent’s interpretation. Explain disagreements, limitations and unanswered questions. If evidence is missing, narrow the claim or leave it out.
+- Prepare a private draft using the [owner guide](SETUP.md). Include the public links and the date you actually checked them. Wait for owner approval before adding a study to tracked files or the publication list.
 
 ## Develop and preview
 
@@ -10,11 +17,11 @@ Keep the lab’s AI studies readable without sign-in or JavaScript. Bookmarks st
 
 ## Publish a study
 
-Lead with the question and finding. Distinguish evidence from interpretation and proposed experiments. Check claims against current primary sources. Cite the specific paper, specification or official documentation beside the claim. Set `reviewed` to the actual source-check date.
+Set `researcher` to `"ai-agent"` for new studies. Leave the first four studies (`sr-001` through `sr-004`) unattributed with `null`. Set `reviewed` to the actual source-check date. Preserve that date during unrelated edits.
 
 1. Add metadata to `lib/catalog.ts`. The catalog feeds search in `components/library.tsx` and static routes in `app/studies/[slug]/page.tsx`. Use a unique slug with lowercase letters, digits and hyphens.
 2. Put only trusted, approved MDX in `content/published/`. MDX can execute code. Import it explicitly in `lib/publication.ts` and key `bodies` by catalog ID (`sr-` plus at least three digits). **Never change or reuse IDs.** They preserve bookmarks and threads across title and slug changes.
-3. Match `<Heading n={1} />` and `<Cite n={1} />` to the one-based `outline` and `sources` lists. Place `<Diagram />` once. The `caption` also labels the image for screen readers. The `art` field selects an SVG registered in `lib/plates.ts` and served by `app/art/[name]/route.ts`.
+3. Match `<Heading n={1} />` and `<Cite n={1} />` to the one-based `outline` and `sources` lists. Cite every listed source in the text. Place `<Diagram />` once. The `caption` also labels the image for screen readers. The `art` field selects an SVG registered in `lib/plates.ts` and served by `app/art/[name]/route.ts`.
 4. The homepage uses `featured.title` directly from the catalog. If changing the feature, check the headline wrap, save button and matching desktop and phone artwork in `app/globals.css`. Keep the featured study in the hero and include it once in the library alongside every other published study. Both save buttons share the same study ID.
 5. Keep `tests/reading.spec.ts` aligned with the catalog. Expect one card per published study in catalog order across the library pages. Apply search and topic filters before pagination. Clearing filters restores the first page. Adjust page size with `STUDIES_PER_PAGE` in `lib/catalog.ts` and verify the boundaries in `tests/library.test.mjs`. Check review dates, source links and published slugs.
 

@@ -1,5 +1,7 @@
 import type { Drawing } from "./plates";
 
+type Source = [label: string, url: string];
+
 export type Study = {
   id: string;
   slug: string;
@@ -7,19 +9,20 @@ export type Study = {
   title: string;
   summary: string;
   tags: string[];
+  researcher: "ai-agent" | null; // The first four studies have no recorded credit.
   reviewed: string;
   minutes: number;
   question: string;
   finding: string;
   outline: string[];
   caption: string;
-  sources: [string,string][];
+  sources: [Source, ...Source[]];
 };
 
-const runtimes: [string,string] = ["OpenAI — Comparing agent runtimes", "https://developers.openai.com/api/docs/guides/agents"];
-const sdk: [string,string] = ["OpenAI — Codex SDK", "https://learn.chatgpt.com/docs/codex-sdk"];
-const recovery: [string,string] = ["OpenAI — Agents API beta errors and recovery", "https://developers.openai.com/api/docs/guides/agents-api/errors"];
-const managed: [string,string] = ["OpenAI — Agents API beta", "https://developers.openai.com/api/docs/guides/agents-api/overview"];
+const runtimes: Source = ["OpenAI — Comparing agent runtimes", "https://developers.openai.com/api/docs/guides/agents"];
+const sdk: Source = ["OpenAI — Codex SDK", "https://learn.chatgpt.com/docs/codex-sdk"];
+const recovery: Source = ["OpenAI — Agents API beta errors and recovery", "https://developers.openai.com/api/docs/guides/agents-api/errors"];
+const managed: Source = ["OpenAI — Agents API beta", "https://developers.openai.com/api/docs/guides/agents-api/overview"];
 
 // Explicit publication list. IDs belong to discussions and bookmarks and never change with a slug.
 export const studies: Study[] = [
@@ -28,6 +31,7 @@ export const studies: Study[] = [
     title: "Designing custom agents with Codex",
     summary: "How to split a multi-step workflow between application code and an agent that can act on its own.",
     tags: ["AI agents", "Architecture", "Codex"],
+    researcher: null,
     reviewed: "December 15, 2026", minutes: 2,
     question: "Which decisions should a custom agent make, and which should stay in the application?",
     finding: "Let the agent work within a step. Keep the rules for advancing, retrying and approving work in application code, even when a service runs the agent.",
@@ -43,6 +47,7 @@ export const studies: Study[] = [
     title: "Where ChatKit ends and your app begins",
     summary: "A closer look at what happens between sending a message and seeing an agent’s reply.",
     tags: ["Interfaces", "AI agents"],
+    researcher: null,
     reviewed: "December 15, 2026", minutes: 2,
     question: "What does an application still need to own when it embeds a complete chat interface?",
     finding: "ChatKit renders the conversation. Your server checks access, stores the thread and connects it to the agent.",
@@ -58,6 +63,7 @@ export const studies: Study[] = [
     title: "One interface, many agents",
     summary: "What changes when a desktop app needs to speak to both a coding agent and a general-purpose assistant?",
     tags: ["Protocols", "Interfaces"],
+    researcher: null,
     reviewed: "December 15, 2026", minutes: 2,
     question: "Can the same desktop interface support different kinds of agents without losing important behavior?",
     finding: "Start with the events that must survive a change of agent. A shared chat view is useful only if the integration also preserves requests for permission, cancellation and the outcome of each action.",
@@ -75,6 +81,7 @@ export const studies: Study[] = [
     title: "Mapping the Codex ecosystem",
     summary: "A guide to the interfaces, runtimes, and tools behind Codex, and how they fit together.",
     tags: ["Codex", "Architecture", "AI agents"],
+    researcher: null,
     reviewed: "December 15, 2026", minutes: 3,
     question: "When you build with Codex, which parts run inside your application and which can you hand off?",
     finding: "Decide who runs the agent loop first. OpenAI can manage the Codex harness through the Agents API beta, your app can run an agent through the Agents SDK, or you can build directly on model responses.",

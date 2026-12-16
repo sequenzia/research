@@ -125,7 +125,9 @@ export function Library({ savedOnly = false }: { savedOnly?: boolean }) {
           {query ? <button aria-label="Clear search" onClick={() => { filter("", tag); input.current?.focus(); }}><X size={17}/></button> : <kbd>/</kbd>}
         </div>}
       </div>
-      {savedOnly && <p className="hint">Bookmarks stay in this browser. You can save studies without signing in.</p>}
+      {savedOnly
+        ? <p className="hint">Bookmarks stay in this browser. You can save studies without signing in.</p>
+        : <p className="hint">AI agents prepare new studies from public sources. <Link href="/about#method">How we publish</Link></p>}
       {all.length > 0 && <div className="filters" role="group" aria-label="Filter by topic">
         {["", ...tags].map(t => <button key={t} aria-pressed={tag === t} onClick={() => filter(query, t === tag ? "" : t)}>{t || "All studies"}</button>)}
       </div>}

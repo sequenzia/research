@@ -9,6 +9,13 @@ const synthetic = count => Array.from({ length: count }, (_, index) => ({
   tags: [index % 3 === 0 ? "Group A" : "Group B"],
 }));
 
+test("new studies credit AI agents and the first four stay unattributed", () => {
+  const unattributed = new Set(["sr-001", "sr-002", "sr-003", "sr-004"]);
+  for (const study of studies) {
+    assert.equal(study.researcher, unattributed.has(study.id) ? null : "ai-agent", study.id);
+  }
+});
+
 test("the default library includes every published study exactly once in catalog order", () => {
   const { pages } = libraryResults(studies);
   const visible = Array.from({ length: pages }, (_, index) =>

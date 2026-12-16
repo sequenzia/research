@@ -1,6 +1,12 @@
 # Sequenzia Research
 
-A searchable library of short studies on AI agents, developer tools and interface design. Anyone can read published studies and save bookmarks in their browser. Private discussions are optional.
+Sequenzia Research publishes short studies that AI agents prepare from public sources. The library covers AI agents, developer tools and interface design. Anyone can read the studies and save bookmarks in their browser. Private discussions are optional.
+
+## How a study gets published
+
+1. Give an AI agent a question using the [research brief](SETUP.md#research-brief-for-an-ai-agent). The agent reads publicly accessible material and writes a private draft with citations.
+2. Check which claims the sources support and where the agent draws its own conclusions. Original experiments and data collection are out of scope for now.
+3. The owner decides what to publish. Only approved studies enter the public catalog and the site build. Keep drafts and secrets out of Git.
 
 ## Local preview
 
@@ -23,7 +29,6 @@ Only the owner and invited members can read and post in discussions. Each person
 
 - Next.js and TypeScript pre-render the library, published MDX articles and original SVG diagrams. The app is compatible with Vercel.
 - Supabase Auth handles passwordless email sign-in. Postgres enforces membership, author permissions and same-article replies.
-- The owner selects what goes into the publication list. Keep drafts and secrets out of this public repository.
 
 See the [owner guide](SETUP.md) for publishing, invitations, mail delivery, database setup and verification.
 

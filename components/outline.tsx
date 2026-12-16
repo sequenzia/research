@@ -28,7 +28,7 @@ export function Outline({ headings }: { headings: string[] }) {
 
   const sections = [
     ...headings.map((title, i) => ({ id: "section-" + (i + 1), title })),
-    { id: "references", title: "References" },
+    { id: "references", title: "Public sources" },
     { id: "discussion", title: "Discussion" },
   ];
   const links = (

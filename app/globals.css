@@ -101,6 +101,8 @@ svg.lucide {flex:none;stroke-width:1.8}
 .search kbd {font:13px var(--mono);border:1px solid var(--line);padding:1px 6px;border-radius:4px}
 .search button {width:26px;height:32px}
 .hint {margin:16px 0 24px;color:var(--text)}
+.hint a,.byline a {color:var(--blue);text-decoration:underline;text-underline-offset:3px}
+.hint a {white-space:nowrap}
 .filters {flex-wrap:wrap;gap:0 28px;margin:16px 0 26px;border-bottom:1px solid var(--line)}
 .filters button {font-size:14px;font-weight:510;min-height:45px;border-bottom:2px solid transparent;margin-bottom:-1px;color:var(--text)}
 .filters [aria-pressed=true],.filters [aria-pressed=true]:hover {color:var(--blue);border-color:var(--blue)}
@@ -178,7 +180,8 @@ footer a:first-child {font-weight:600;color:var(--ink)}
   font-size:clamp(49px,4.5vw,64px);margin:17px 0 20px;max-width:12em;
   line-height:1.05;letter-spacing:-.058em;font-weight:600;
 }
-.byline {gap:19px;color:var(--muted);font-size:14px;padding-bottom:25px;flex-wrap:wrap}
+.byline {gap:6px 19px;color:var(--muted);font-size:14px;padding-bottom:25px;flex-wrap:wrap}
+.study-meta {display:flex;align-items:center;flex-wrap:wrap;gap:inherit}
 .byline .duration {border-left:1px solid var(--line);padding-left:18px;line-height:1.15}
 .question {margin:31px 0 24px}
 .question p {font:540 clamp(23px,1.9vw,27px)/1.33 var(--display);margin-top:10px;letter-spacing:-.035em;text-wrap:pretty}
@@ -311,8 +314,8 @@ form button+button {margin-left:20px}
   .study-mark {display:none}
   .study-title {display:block}
   .study-title h1,.about h1 {font-size:min(10.3vw,49px);margin:14px 0 18px}
-  .byline {font-size:13px;gap:12px;padding-bottom:18px}
-  .byline .duration {padding-left:12px}
+  .byline {font-size:13px;column-gap:12px;padding-bottom:18px}
+  .byline .duration {border:0;padding:0}
   .question {margin:24px 0 19px}
   .question p {font-size:22px}
   .finding {padding:17px 18px}
@@ -340,8 +343,8 @@ form button+button {margin-left:20px}
   .filters button {font-size:12px}
   .pagination {gap:1px}
   .pagination button {min-width:min(30px,9.375vw);padding-inline:1px}
-  .byline {font-size:12px;gap:8px}
-  .byline .duration {padding-left:8px;font-size:12px}
+  .byline {font-size:12px;column-gap:8px}
+  .byline .duration {font-size:12px}
 }
 @media (prefers-reduced-motion: reduce) {
   *,*::before,*::after {transition:none!important;scroll-behavior:auto!important}

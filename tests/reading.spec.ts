@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { studies } from "../lib/catalog";
 
 const slugs = ["custom-agents", "chatkit", "agent-interfaces", "codex-ecosystem"];
 const excluded = /research-old|august|deprecated|legacy|changelog|agent builder|mcp-server|experimental|archive|research_topics|\.mdx/i;
@@ -91,13 +92,29 @@ test("static reading without JavaScript, published routes only", async ({browser
     const content = await page.locator("body").innerText();
     const metadata = await page.locator("head").innerHTML();
     expect(content+" "+metadata).not.toMatch(excluded);
-    if (path === "/") await expectCompleteLibrary(page);
+    if (path === "/") {
+      await expectCompleteLibrary(page);
+      await expect(page.locator("#library")).toContainText("AI agents prepare new studies from public sources");
+      await expect(page.getByRole("link", {name: "How we publish"})).toHaveAttribute("href", "/about#method");
+    }
+    if (path === "/about") {
+      await expect(page.locator("#method")).toHaveText("How we publish");
+      expect(content).toContain("only publicly available information");
+    }
     if (!path.startsWith("/studies")) continue;
-    expect(content).toContain("Reviewed December 15, 2026");
+    const study = studies.find(s => path === "/studies/" + s.slug)!;
+    expect(study.reviewed).toMatch(/^[A-Z][a-z]+ \d{1,2}, \d{4}$/);
+    await expect(page.locator(".byline")).toContainText("Sources checked " + study.reviewed);
+    const credit = page.getByRole("link", {name: "Research by AI agents"});
+    if (study.researcher === "ai-agent") await expect(credit).toHaveAttribute("href", "/about#method");
+    else await expect(credit).toHaveCount(0);
     expect(content).toContain("KEY FINDING");
     expect(content).toContain("RESEARCH QUESTION");
     await expect(page.locator("figure figcaption")).toHaveCount(1);
-    expect(await page.locator(".prose sup a").count()).toBeGreaterThan(1);
+    await expect(page.locator("#references h2")).toHaveText("Public sources");
+    await expect(page.locator("#references a")).toHaveText(study.sources.map(([label]) => label));
+    const citations = await page.locator(".prose sup a").evaluateAll(links => links.map(a => a.getAttribute("href")));
+    expect(new Set(citations)).toEqual(new Set(study.sources.map((_, i) => "#ref-" + (i + 1))));
     const ids = await page.locator("[id]").evaluateAll(list=>list.map(item=>item.id));
     for (const hash of await page.locator("a[href^='#']").evaluateAll(list=>list.map(n=>n.getAttribute("href")!.slice(1)))) expect(ids).toContain(hash);
     for (const link of await page.locator(".references a").evaluateAll(list=>list.map(n=>n.getAttribute("href")!))) {
@@ -154,6 +171,7 @@ for (const [width,height] of [[320,680],[390,844],[768,1024],[1024,768],[1152,78
     await expect(page.getByRole("dialog")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).not.toBeVisible();
+    await expect(page.getByRole("button",{name:"Sign in"})).toBeFocused();
     await page.locator(".toolbar a[href='#discussion']").click();
     await expect(page.locator("#discussion")).toContainText("Private");
     await expect(page.locator("textarea")).toHaveCount(0);

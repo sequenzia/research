@@ -36,7 +36,13 @@ export default async function Article(props: Props) {
           <div>
             <p className="eyebrow">{study.tags.slice(0,2).join("  /  ")}</p>
             <h1>{study.title}</h1>
-            <div className="byline">Reviewed {study.reviewed}<span className="duration"><Clock3 size={15}/>{study.minutes} min read</span></div>
+            <div className="byline">
+              {study.researcher === "ai-agent" && <Link href="/about#method">Research by AI agents</Link>}
+              <span className="study-meta">
+                <span>Sources checked {study.reviewed}</span>
+                <span className="duration"><Clock3 size={15}/>{study.minutes} min read</span>
+              </span>
+            </div>
           </div>
           <StudyMark art={study.art}/>
         </header>
@@ -55,7 +61,7 @@ export default async function Article(props: Props) {
             }}/>
           </div>
           <section id="references" className="references">
-            <h2>References</h2>
+            <h2>Public sources</h2>
             <ol>{study.sources.map(([label,href],i) =>
               <li key={href} id={"ref-"+(i+1)}><a href={href}>{label} <ArrowUpRight size={15}/></a></li>)}</ol>
           </section>

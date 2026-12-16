@@ -1,13 +1,26 @@
 # Owner guide
 
-## Prepare a study
+## Research brief for an AI agent
+
+Give the agent a focused question. You can reuse this prompt.
+
+> What does the public evidence tell us about **[question]**?
+>
+> Write a short study in Markdown for the owner to review. Use only material anyone can open without paying or signing in. Read the primary sources yourself. Prefer papers, specifications, official documentation and public repositories. Skip private material, original experiments and new data collection.
+>
+> Open with the question and a concise answer. Link each factual claim to the source that supports it. Attribute any reported measurements to the original authors. Explain what you infer, where sources disagree and what they leave unanswered. Label any suggested test as a proposal.
+>
+> Include a title, a one-sentence summary, section headings, a diagram idea with a caption, and a list of source titles and URLs with the date you checked them. Save the draft in the ignored `drafts/` directory or outside the checkout. Stop before publication.
+
+## Review and publish a study
 
 This is a public repository. Only grant write and deployment access to the owner. Keep unpublished work in the ignored root `drafts/` directory or outside this checkout. Never put drafts under `public/`, import them into the app or include them in a public pull request. Git ignores do not protect files already tracked.
 
-1. Review the text, citations, image rights and review date locally. MDX can run code, so use trusted source files only.
-2. After approval, put the article in `content/published/`. Use an existing study as a template. The numbers in `<Heading n={1} />` and `<Cite n={1} />` refer to the outline and reference lists, starting at one. Place `<Diagram />` at the figure position.
-3. Add the metadata to [the catalog](lib/catalog.ts) and explicitly import the MDX in [the publication list](lib/publication.ts). Choose a permanent, unique ID such as `sr-005`. Keep it when changing the title or URL so bookmarks and discussion remain attached. Never recycle an ID. Add custom art in [the drawing module](lib/plates.ts).
-4. Review the local build and the Git file list before publishing. The app generates only listed study URLs. The library searches the catalog, including the question, finding, tags, headings and source names. Files in a public commit are public even if the site never displays them.
+1. Open each link signed out. Check that the cited passage supports the claim, including any version or date limits. Check the agent’s interpretation, image rights and attribution. Set `reviewed` to the date the sources were checked. The owner approves the study before it goes into any tracked file.
+2. Convert the approved text to trusted MDX in `content/published/`. MDX can run code, so inspect any markup before importing it. Use an existing study as a template. The numbers in `<Heading n={1} />` and `<Cite n={1} />` refer to the outline and reference lists, starting at one. Place `<Diagram />` at the figure position.
+3. Add the metadata to [the catalog](lib/catalog.ts). Set `researcher` to `"ai-agent"` for new studies. Only `sr-001` through `sr-004` have `null` because their authorship is unspecified. Choose a permanent, unique ID such as `sr-005`. Keep it when changing the title or URL so bookmarks and discussion remain attached. Never recycle an ID.
+4. Explicitly import the MDX in [the publication list](lib/publication.ts). Add custom art in [the drawing module](lib/plates.ts).
+5. Review the local build and the Git file list before publishing. The app generates only listed study URLs. The library searches the catalog, including the question, finding, tags, headings and source names. Files in a public commit are public even if the site never displays them.
 
 ## Enable private discussions
 
