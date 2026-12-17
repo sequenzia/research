@@ -1,31 +1,192 @@
 <Heading n={1} />
 
-Ask a coding assistant to explain a failed test. It might read a log, find the relevant source file, rerun the test and revise its explanation. To the reader, that was one question. To the system, it was several decisions separated by the results of real work.
+OpenAI’s cookbook includes a small application that investigates new GitHub issues. Its README opens with the goal: “Someone opens an issue. Your agent checks out the repository, reproduces the problem in an isolated sandbox, and posts a useful investigation back to GitHub.” <Cite n={1} /> The details that follow in the README give the first and last of those steps to the application.
 
-The **harness** is the software that keeps that sequence moving. It gathers context, passes work to tools, applies approval rules and carries the results back to the model. A terminal and a graphical client can show the same work in very different ways. A harness can also run in the cloud. The Agents API beta exposes a managed Codex session whose progress a program can follow. <Cite n={1} />
+Follow one issue through the README. GitHub sends a webhook. The application verifies the signature, ignores any delivery it has already seen and hands the job to a background worker. The worker clones the repository into a temporary directory and creates an Agents API session with a self-hosted environment. It starts a Docker container that mounts the clone. The agent investigates and writes a report to a file. The application reads that file, removes the container and deletes the session. Then it posts the report as an issue comment. <Cite n={1} /> The order of those last steps comes from the example’s code, which sits in the same folder as the README.
 
-<Diagram />
+As these pages describe it, three parties share the work.
 
-Consider a reviewer working from a terminal and a teammate checking the same project in an editor. With the same Codex host, the two clients can share configuration for external tools. Move the job into the cloud and the tool may be unreachable from there. The interface is a poor guide to where an action actually takes place. <Cite n={4} />
+<table>
+  <caption>Who does each step in the issue investigator</caption>
+  <thead>
+    <tr><th scope="col">Step</th><th scope="col">Who does it</th></tr>
+  </thead>
+  <tbody>
+    <tr><th scope="row">Verify the webhook and ignore duplicates</th><td>The application <Cite n={1} /></td></tr>
+    <tr><th scope="row">Run the model and the tool loop</th><td>OpenAI’s hosted harness <Cite n={4} /> <Cite n={5} /></td></tr>
+    <tr><th scope="row">Run commands on the clone</th><td>The team’s own container <Cite n={1} /> <Cite n={5} /></td></tr>
+    <tr><th scope="row">Remove the container and the session</th><td>The application <Cite n={1} /></td></tr>
+    <tr><th scope="row">Post the comment</th><td>The application <Cite n={1} /></td></tr>
+  </tbody>
+</table>
+
+The README does not use the word harness. The second row comes from OpenAI’s architecture pages, which describe every Agents API session.
+
+The README is plain about the limits of a prompt. The agent is told to inspect without editing, and the README adds a warning: “Instructions not to edit source are not a filesystem permission boundary; use a disposable clone.” The agent never posts to GitHub itself. The application does, using a token that can read the repository and comment on issues. For a later version that fixes issues, the README recommends “a separate, explicit approval step before applying changes or opening a pull request.” <Cite n={1} />
+
+The rest of this piece asks the same three questions of each route. Where does the loop run? Where do the actions happen? Which decisions stay with you?
 
 <Heading n={2} />
 
-The question of who manages the work matters most when a job spans several steps. OpenAI’s guide describes three starting points. <Cite n={2} />
+The table above uses the word harness. OpenAI’s architecture page defines it for the Agents API: “The OpenAI-hosted Codex instance that runs the model and tool loop and maintains the agent’s session.” The page describes its work in one sentence: “The harness calls the model, uses the configured tools, and returns results.” <Cite n={4} />
 
-- **Agents API beta.** OpenAI runs the Codex harness and saves progress across tasks. A session can continue beyond a browser tab. Check the beta’s error and recovery rules when evaluating it. <Cite n={5} />
-- **Agents SDK.** The runner lives in your application. You define the agents and their tools, decide where to store state and control the handoffs between roles.
-- **Responses API.** Work directly with model responses. This can be enough when your existing program already runs the test, collects the log and only needs an explanation.
+People reach Codex through several other surfaces. The Codex Cloud page lists the desktop app, ChatGPT on the web, the command-line tool (CLI) and the IDE extension beside Codex Cloud itself. It says of the cloud: “Each task has its own workspace and can keep working while your computer is asleep.” <Cite n={30} />
 
-The choice affects recovery. Close the tab halfway through the investigation. Which system knows the last command that completed? Where will you find the approval that let it run? The answers tell you which state your application must keep.
+Local clients share settings. The Model Context Protocol (MCP) page describes the configuration file that lists the external tools Codex can call: “The ChatGPT desktop app, Codex CLI, and IDE extension share this configuration.” The web does not see that file. The same page says: “ChatGPT web doesn’t read local Codex configuration files or expose the local Codex command menu.” <Cite n={24} />
+
+Part of the stack is public code. OpenAI lists the CLI, the Codex SDK and the app server as open source in the `openai/codex` repository. It lists the IDE extension and Codex Cloud as not open source. <Cite n={14} />
+
+I take one lesson from this section. The surface you look at tells you little about where an action runs. A tool you set up on your laptop is not there by default when you work from the web.
 
 <Heading n={3} />
 
-There are two similarly named SDKs here. The **Codex SDK** lets a program automate a coding task, such as reviewing a change in continuous integration. The **Agents SDK** gives an application a runner for its own agents. Pick based on the work you want your program to own. <Cite n={3} />
+OpenAI’s agents guide frames the choice in one sentence: “Choose a runtime based on where you want orchestration to run and who should manage the state between tasks.” <Cite n={2} />
 
-Imagine a nightly check that produces one log per package. If all the scheduler needs is a summary of failures, it can send the relevant excerpts to a model. If the job requires following imports and running a targeted test, a coding agent can investigate. If a second agent needs to evaluate the result, the program must also decide what evidence to pass to that reviewer.
+<table>
+  <caption>How OpenAI compares the three runtimes</caption>
+  <thead>
+    <tr><th scope="col">Runtime</th><th scope="col">Where the agent runs</th><th scope="col">State between tasks</th></tr>
+  </thead>
+  <tbody>
+    <tr><th scope="row">Agents API</th><td>OpenAI runs a managed Codex harness</td><td>Saved session configuration, turns, and items</td></tr>
+    <tr><th scope="row">Agents SDK</th><td>The SDK runs inside your application</td><td>Your storage and SDK sessions, or Responses conversation state</td></tr>
+    <tr><th scope="row">Responses API</th><td>Your application, with optional hosted orchestration</td><td>Manual history, response chaining, or Conversations</td></tr>
+  </tbody>
+</table>
+
+The wording in the cells is OpenAI’s. The guide rates the integration effort as low, medium and high in that order. It lists a fourth starting point, ChatKit, for adding an embedded chat experience. <Cite n={2} />
+
+Only the first row names Codex. Another OpenAI page points the same way. In its guidance for cybersecurity workflows it says: “Responses API and Agents SDK applications don’t automatically inherit Codex Auto-review. Add review and enforcement to your own harness.” <Cite n={20} /> I treat the Agents API as the way to build on Codex through OpenAI’s service, and the other two as the alternatives OpenAI sets beside it.
+
+**Agents API.** OpenAI manages sessions, orchestration, context compaction and recovery. Your application supplies the tools and chooses where commands run. <Cite n={3} /> That place is called an environment. It can be a sandbox OpenAI hosts, an environment you connect yourself or nothing at all. With no environment, the built-in shell and file-editing tools are unavailable. <Cite n={4} />
+
+**Agents SDK.** The SDK’s runner calls the model, runs any tool calls, switches agents on a handoff and returns when the model gives a final answer. <Cite n={8} /> OpenAI describes the split this way: “your server owns deployment, tool implementations, state storage, and approval decisions, while the SDK runs the agent loop and invokes those tools.” The SDK comes in TypeScript and Python. <Cite n={7} /> When several agents cooperate, a handoff moves control to a specialist. Calling an agent as a tool leaves the first agent responsible for the reply. <Cite n={31} />
+
+**Responses API.** The guide’s table gives its use as “Calling models directly or building an agent from scratch”. <Cite n={2} /> The loop is not all yours to build, though. The migration page lists this among the API’s benefits: “An agentic loop by default: The model can call multiple tools, like `web_search`, `image_generation`, `file_search`, `code_interpreter`, remote MCP servers, as well as your own custom functions, within the span of one API request.” OpenAI can keep earlier context for you if you pass `previous_response_id`, or you can send prior items back yourself to manage or trim the context. <Cite n={9} />
+
+I find the names easy to confuse. The guide separates them: “An Agents API session, an SDK session, a Responses conversation, and a sandbox are different resources.” <Cite n={2} />
+
+<Diagram />
 
 <Heading n={4} />
 
-A test log might live outside the checkout. Model Context Protocol (MCP) gives Codex a way to reach an external service that exposes a tool for retrieving it. Codex requests a specific result and can use what comes back to decide where to look next. <Cite n={4} />
+A different need is to script Codex itself. The Codex SDK page says its TypeScript library lets an application “start, continue, and resume local Codex threads.” <Cite n={10} /> The non-interactive page lists running “as part of a pipeline (CI, pre-merge checks, scheduled jobs)” among its uses. <Cite n={12} /> I read that to mean the loop runs wherever you run Codex. I cover four routes, each with its own page.
 
-To try this design, choose one failure you already understand. Give the agent access to the relevant log and ask for a diagnosis with a file location. Then remove that access and repeat the task. Does the answer distinguish what it observed from what it inferred? The difference tells you how much the integration contributes, and gives you a concrete test for the next change to your runtime.
+- **Codex SDK.** “Use the Codex SDK to automate coding tasks, including jobs in CI.” It has TypeScript and Python libraries. A program starts a thread, calls `run()` again to continue it or resumes an earlier thread by its ID. <Cite n={10} />
+- **App server.** This is “the interface Codex uses to power rich clients (for example, the Codex VS Code extension).” It speaks JSON-RPC 2.0, over standard input and output by default. OpenAI’s advice is: “Use it when you want a deep integration inside your own product: authentication, conversation history, approvals, and streamed agent events.” The same page limits the first item on that list: “App-server authentication has never been permitted for commercial or hosted services.” It points those builders to Sign in with ChatGPT. For automation and CI the page sends you back to the SDK. <Cite n={11} />
+- **Non-interactive mode.** `codex exec` runs Codex in a pipeline. By default it runs in a read-only sandbox, streams progress to standard error and prints only the final message to standard output. A later command can resume the session. <Cite n={12} />
+- **GitHub Action.** `openai/codex-action@v1` runs `codex exec` in a workflow to apply patches or post reviews. <Cite n={13} />
+
+The SDK page also says the command that ran Codex as an MCP server has been removed and tells existing integrations to use the app server. <Cite n={10} />
+
+The Action’s page has a security checklist. Two of its items are “Limit who can start the workflow.” and “Sanitize prompt inputs from pull requests, commit messages, or issue bodies to avoid prompt injection.” A separate section on privileges covers one of the Action’s own safety settings: “`read-only` keeps Codex from changing files or using the network, but it still runs with elevated privileges. Don’t rely on `read-only` alone to protect secrets.” <Cite n={13} />
+
+I read the same risk into the issue investigator. Its README tells you to “Validate repository access before processing untrusted issue content.” <Cite n={1} /> An issue body is text written by a stranger.
+
+<Heading n={5} />
+
+The Agents API keeps a record for you. A session is “a durable instance of an agent that works on tasks and responds to input.” <Cite n={3} /> The events page separates two kinds of record: “Events report what happens as an agent works. Items are the saved messages and tool calls you can retrieve later.” <Cite n={15} />
+
+A turn does not need a connected client. The sessions guide says: “Turns run asynchronously. Your application can follow progress through streaming or receive session state changes through webhooks.” <Cite n={32} /> The hosted sandbox page adds: “Closing an event stream does not cancel the task.” <Cite n={6} />
+
+Three statements in these pages deserve a place in any design review.
+
+- “A completed turn also does not guarantee that every tool succeeded.” <Cite n={15} />
+- “An `error` event or a disconnected stream doesn’t confirm the turn’s final state.” <Cite n={16} />
+- “A failed turn may already have changed files or called external tools. Confirm those effects before asking the agent to repeat work.” <Cite n={16} />
+
+For a transient failure such as a rate limit, an overload or a timeout, OpenAI gives an order of work. Retrieve the session, the turn and the saved items. Check which effects already happened. Honor `Retry-After` and set a limit on attempts. Then retry the request or, for a failed turn, wait until the session is idle and ask the agent to continue only the unfinished work. <Cite n={16} /> After a dropped stream, open a new one, rebuild local state from the saved items and then apply live updates. The page notes a limit: “Saved items let you recover completed work, but not every intermediate event you missed.” <Cite n={15} />
+
+Protection against repeats is partial. A message sent to an existing session accepts an `Idempotency-Key` header. Within a 24-hour window, a retry with the same key, session and message recovers “the original outcome when available.” Session creation has no such guarantee: “Retrying session creation can create another session and run the initial input again.” <Cite n={32} /> For function tools the duty is yours: “For functions with side effects, store results durably by session, turn, and call ID.” <Cite n={18} /> For anything the agent did during a failed turn, the recovery page leaves the check to you, as the third statement above says.
+
+The issue investigator shows one form of this protection when it ignores a webhook delivery it has already seen. Its README marks the limit of the example: “For deployment, persist delivery IDs and use a durable job queue so failed investigations can be retried after a restart.” <Cite n={1} />
+
+With the Agents SDK you choose where conversation state lives. The running agents page lists four strategies. History you pass yourself and SDK sessions keep state in your own storage. A conversation ID or a previous response ID keeps it with OpenAI. The page advises one strategy per conversation in most applications. <Cite n={8} />
+
+Session limits come with caveats. A spending limit is set in US cents, and the page says: “Budget control makes a best-effort attempt to limit spending.” It adds: “Actual spend can exceed the limit.” A session can be set to expire after a period of inactivity. After deletion, the page says, “you can no longer retrieve the session or its turns through the API.” <Cite n={17} /> A hosted sandbox can be deleted after an hour without activity or keep-alives, and that timeout cannot be changed. <Cite n={6} /> On data, the overview says the API “currently supports data residency only in the United States and does not support Zero Data Retention (ZDR).” It adds: “Choosing a self-hosted sandbox does not make the Agents API ZDR-eligible.” <Cite n={3} />
+
+<Heading n={6} />
+
+Each of the three places I looked at answers this question differently.
+
+<table>
+  <caption>Who decides on a risky action</caption>
+  <thead>
+    <tr><th scope="col">Where</th><th scope="col">Who decides on a risky action</th></tr>
+  </thead>
+  <tbody>
+    <tr><th scope="row">Agents API</th><td>By default, nobody reviews most actions. With automatic review, an OpenAI reviewer model <Cite n={19} /></td></tr>
+    <tr><th scope="row">Agents SDK</th><td>Your application, for each tool you mark <Cite n={20} /></td></tr>
+    <tr><th scope="row">Local Codex</th><td>The user or automatic review, inside an operating-system sandbox <Cite n={22} /></td></tr>
+  </tbody>
+</table>
+
+**Agents API.** The `review` setting has two values. With `auto_review`, the page says: “An OpenAI-managed reviewer model uses the conversation context to assess what the action would do, what risks it poses, and whether the action aligns with the user’s intent.” The model then approves or denies the request. Your project needs access to the feature. The default is `none`, which the page describes this way: “Automatic review is not applied. Most actions execute directly, subject to the environment’s permissions and restrictions.” It also says what `none` does not do: “Setting `review` to `"none"` does not send those actions to your application for manual approval.” <Cite n={19} />
+
+The page gives examples of actions that can raise an approval request: shell commands and terminal input, file changes, requests for more permissions, network access requests and MCP tool calls “whose approval rules require confirmation.” Automatic review leaves the environment’s network restrictions as they are. Some requests still go elsewhere: “Your application still handles browser origin-access and sign-in requests. MCP forms that require input and requests that direct the user to a URL follow their existing flows.” <Cite n={19} />
+
+Can a person approve an action inside a turn? What I found depends on the action.
+
+- **Built-in shell and file-editing tools.** I found no documented way for an application or a person to approve the action.
+- **Website access in a hosted browser.** This has its own guide: “The browser requires the user’s approval before accessing each new website origin, including public websites.” <Cite n={35} />
+- **MCP tool calls.** The API reference defines an input event that responds to “a pending MCP tool-call approval request” and carries “The user’s decision for a pending MCP tool call”. The decision can be approve, deny or cancel. <Cite n={33} /> I found no Agents API guide that says when such a request is raised, and the guide’s list of required actions leaves it out. <Cite n={17} /> The page for local Codex does state a rule: “Destructive app/MCP tool calls always require approval when the tool advertises a destructive annotation (unless the tool advertises a read annotation, which takes priority).” <Cite n={22} /> No page I read says whether the hosted harness applies it.
+- **Function tools.** OpenAI’s incident response example keeps one function out of its automatic handlers “so the function call remains pending until a responder decides.” The example shows the pause and stops there. Its README says: “This example records rollback approval but never executes a deployment.” <Cite n={34} />
+
+**Agents SDK.** You mark a tool as needing approval. When the model calls it, the run pauses and “your application approves or rejects the pending items.” If the review takes time, you serialize the run’s state, store it and resume the same run later. <Cite n={20} /> The run result lists the pending calls that need a decision. <Cite n={21} /> Guardrails are a separate, automatic check on input, output or tool behavior. The page warns that agent-level guardrails “don’t run everywhere”. Input guardrails run only for the first agent in a chain, and output guardrails only for the agent that produces the final output. Tool guardrails run on the function tools they are attached to. <Cite n={20} />
+
+**Local Codex.** Codex pairs a sandbox mode with an approval policy. <Cite n={22} /> The sandbox page names three common modes: `read-only`, `workspace-write` and `danger-full-access`. <Cite n={23} /> For the CLI and the IDE extension, the defaults include no network access and write permission limited to the active workspace. In the Auto preset, Codex asks before editing files outside the workspace or running commands that need the network. The operating system enforces the limits, with Seatbelt on macOS and `bwrap` plus `seccomp` on Linux. <Cite n={22} />
+
+A reviewer model is a check by a second model from the same vendor. That is useful, and it is weaker than a check the team controls. This is my judgment and no source here states it. If a person must approve an action under the Agents API, I would put the decision at a boundary the application owns. One boundary is a function tool your own server runs. I would add a condition: that tool has to be the agent’s only way to perform the action. The incident response example does not show this, because it never carries the action out. OpenAI’s computer use guide makes the point about a hosted browser: “Asking for confirmation through a function tool relies on the agent calling that function.” <Cite n={35} /> The architecture page sketches one arrangement that would meet the condition. With no environment, it says, an optional virtual runtime “provides files and shell commands through your application’s function tools.” The page gives that runtime one sentence and a diagram. <Cite n={4} /> The other boundary is the step after the agent’s work ends, where the issue investigator posts its comment. The README’s advice points the same way. <Cite n={1} />
+
+<Heading n={7} />
+
+What can the agent touch? The answer depends on where each tool runs.
+
+**Function tools.** In the Agents API, a function tool runs in your code. Your handler runs “on your server or in a worker” and sends the result back with the turn and call IDs. <Cite n={18} /> A session that waits on your application has the status `requires_action`. After a restart, the application retrieves the session to find pending actions. <Cite n={17} /> The architecture page notes that if the handler is unavailable, the agent can remain waiting for a result. <Cite n={4} /> These pages give no timeout for that wait.
+
+**MCP servers.** The Agents API connects to an MCP server in one of three ways. A server with the default `service` origin “must be reachable from OpenAI.” A server with the `environment` origin must be reachable from the session’s environment. A stdio server is a process inside that environment. Initialization is optional by default, so you set `required: true` to fail the turn when a server cannot initialize. An `allowed_tools` list limits what the agent can discover and call. <Cite n={25} /> My reading is that without `required`, a turn can go ahead lacking a tool you assumed it had.
+
+**Self-hosted environments.** You run `codex exec-server` inside your own environment, which “can be a laptop, a container, or a remote sandbox.” It runs shell commands, reads and writes files and uses local MCP servers at the harness’s request. It connects to OpenAI “to receive commands and return results”, and all connections are outbound. The page tells you to keep your application’s API key outside the sandbox and warns that agents sharing an environment “can access the same files, credentials, and other resources.” <Cite n={5} />
+
+**Hosted sandboxes.** Outbound network access is enabled by default unless a template sets another policy. You can disable it or restrict it to a list of exact host names. Plain environment values are readable by code the agent writes, so OpenAI recommends vault credentials that keep the real values outside the sandbox. <Cite n={6} />
+
+Put two of these defaults side by side. A hosted Agents API sandbox starts with the network on unless a template says otherwise. <Cite n={6} /> The Codex CLI and IDE extension start with it off. <Cite n={22} /> A team moving a workflow from one to the other should set the network mode on purpose.
+
+<Heading n={8} />
+
+ChatKit “provides an embeddable chat UI for your agent” and supports file attachments, interactive widgets and tool calls. <Cite n={26} />
+
+One route to it has closed. The ChatKit page states: “Agent Builder shut down on November 30, 2026. ChatKit remains available.” Applications that relied on a hosted workflow are told to move to a custom server. <Cite n={26} /> The migration page names the Agents SDK for building agents in code and ChatGPT Workspace Agents for building them in natural language. It points long-running work to the Agents API. <Cite n={29} />
+
+With a custom server, the division of labor is short enough to quote: “The frontend sends messages to your ChatKit endpoint. Your server checks the user’s access, runs the agent, and streams its response back to the chat.” You implement a store for threads, messages and files, and a file store if you accept uploads. A context object passed with each request lets you enforce permissions and carry the user’s identity into both stores. <Cite n={27} /> In its section on embedding the frontend, the ChatKit page adds a rule for the server: “Authenticate each user on your server and restrict access to their threads and files.” <Cite n={26} />
+
+Widgets can trigger work without a typed message. These are called actions. The server handles them by default, or a client handler can. The actions page carries a caution I would treat as a rule: “Treat actions and their payloads as untrusted data because the client sends them to your server.” <Cite n={28} />
+
+Consider a reader who leaves a thread open for a week. A colleague removes that reader’s access to a document in the meantime. The reader then presses a Save button in an old widget. The button describes a possible action. I read the pages to mean that the server must check again, at that moment, whether the action is still allowed. No page says so in those words. The pages tell you to check access. They leave the method for identifying the user to you.
+
+<Heading n={9} />
+
+These are my recommendations. They rest on the pages above, and I ran no tests of my own.
+
+- **Start with the Agents API** when you want OpenAI to run the Codex harness for long-running work and you accept that OpenAI keeps the session. The API has no Zero Data Retention option, and a self-hosted environment does not change that. <Cite n={3} /> Choose a self-hosted environment when you want commands to run on compute you trust or the agent needs your private network. <Cite n={4} /> <Cite n={5} /> The executor still returns command results to OpenAI. <Cite n={5} />
+- **Start with the Agents SDK** when your own code must approve specific tool calls and hold the paused run, or when conversation state has to live in your own storage. <Cite n={20} /> <Cite n={8} />
+- **Start with the Responses API** when you want to call a model directly or build the agent yourself. <Cite n={2} />
+- **Script Codex** with `codex exec`, the GitHub Action or the Codex SDK when the job is a coding task in a pipeline. Use the app server to put Codex inside your own product, and read its limit on authentication before you plan a commercial or hosted service. <Cite n={11} />
+- **Add ChatKit** when you need a chat interface, and plan the server before the widgets.
+
+### What the sources leave open
+
+Every source here is OpenAI’s own documentation or example code. It tells you what the vendor says each product does. It cannot tell you how the products behave under load or how often a recovery path is needed.
+
+The Agents API is in beta. Its errors page refers to “the beta API” and its requests carry a beta header. <Cite n={16} /> I looked for three things and did not find them: a timeout for a pending function call, an Agents API guide that says when an MCP approval request is raised, and built-in protection against a tool’s side effect running twice. A missing page is weak evidence. A page I did not read may cover any of the three.
+
+### Four checks you could run
+
+These are proposals for your own evaluation. I have not run them.
+
+1. **Interrupt a turn.** Stop your client while the agent is working. Reconnect, rebuild the state from saved items and confirm that no external action happened twice.
+2. **Fail a tool.** Return a failed result from a function tool. Confirm that your application, and not the agent’s summary, decides whether the next step runs.
+3. **Close the network.** Restrict the environment to a short list of hosts. Ask for a host outside the list and confirm the request fails. Run this without a hosted stdio MCP server, because those connections do not support the disabled and restricted policies. <Cite n={25} />
+4. **Use two accounts.** With a ChatKit server, request one user’s thread with the other user’s session. Check the server’s response as well as the screen.
+
+Go back to the issue investigator. Its agent does the reading and the reproduction. The application decides what counts as a trusted request, where the commands run and what reaches GitHub. Whichever route you take, list those decisions first and make sure your own code makes each one.

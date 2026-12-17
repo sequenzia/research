@@ -245,9 +245,9 @@ footer a:first-child {font-weight:600;color:var(--ink)}
 .cost-example span:last-child {font:500 13px var(--mono)}
 figure {margin:36px -10% 32px}
 .figure-art {aspect-ratio:2.4/1}
-.figure-art.codex {aspect-ratio:1.85/1;background-image:url("/art/map")}
+.figure-art.codex {aspect-ratio:1.55;background-image:url("/art/codex-routes")}
 .figure-art.factory {aspect-ratio:1.55;background-image:url("/art/factory-flow")}
-.figure-art.factory::after {display:none}
+.figure-art:is(.codex,.factory)::after {display:none}
 [data-format="deep-dive"] :is(figure,figcaption) {margin-inline:0}
 figcaption {margin:13px 8.35% 0;font-size:14px;color:var(--muted);line-height:1.6}
 .made {margin-top:44px;padding-top:32px;border-top:1px solid var(--line)}
@@ -402,8 +402,8 @@ form button+button {margin-left:20px}
   .prose h2 {margin-top:38px}
   .prose table {font-size:15px}
   .prose :is(th,td) {padding:10px 5px}
-  .figure-art,.figure-art.codex {aspect-ratio:1.33}
-  .figure-art.codex {background-image:url("/art/compact")}
+  .figure-art {aspect-ratio:1.33}
+  .figure-art.codex {aspect-ratio:420/326}
   .figure-art.factory {aspect-ratio:420/355}
   .prose .comparison thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
   .prose .comparison :is(tbody,tr,th,td) {display:block;width:100%;border:0}

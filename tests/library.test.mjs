@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { featured, libraryResults, pageNumbers, programs, studies, STUDIES_PER_PAGE } from "../lib/catalog.ts";
+import { featured, libraryResults, pageNumbers, programs, retiredIds, studies, STUDIES_PER_PAGE } from "../lib/catalog.ts";
 
 const ids = list => list.map(s => s.id);
 const synthetic = count => Array.from({ length: count }, (_, index) => ({
@@ -9,16 +9,16 @@ const synthetic = count => Array.from({ length: count }, (_, index) => ({
   tags: [index % 3 === 0 ? "Group A" : "Group B"],
 }));
 
-test("new pieces say what agents did, what the owner did and what was checked", () => {
-  const uncredited = new Set(["sr-001", "sr-002", "sr-003", "sr-004"]);
+test("every piece says what agents did, what the owner did and what was checked", () => {
   for (const study of studies) {
-    if (uncredited.has(study.id)) {
-      assert.equal(study.credits, null, study.id);
-      continue;
-    }
     assert.deepEqual(Object.keys(study.credits), ["agents", "owner", "checked"], study.id);
     for (const part of Object.values(study.credits)) assert.match(part, /^\S.*\.$/, study.id);
   }
+});
+
+test("retired IDs are never reused", () => {
+  assert.deepEqual(retiredIds, ["sr-002", "sr-003", "sr-004"]);
+  for (const study of studies) assert.ok(!retiredIds.includes(study.id), study.id);
 });
 
 test("every piece states its basis once and can be found by its program", () => {
@@ -56,7 +56,7 @@ test("search and topic filters find the feature and clear back to the complete f
   }
   assert.deepEqual(libraryResults(studies, { query: "ecosystem", tag: "Codex" }).results,
     [studies.find(s => s.id === "sr-001")]);
-  assert.deepEqual(libraryResults(studies, { query: "ecosystem", tag: "Interfaces" }).results, []);
+  assert.deepEqual(libraryResults(studies, { query: "factories", tag: "Codex" }).results, []);
   const empty = libraryResults(studies, { query: "no such study" });
   assert.equal(empty.total, 0);
   assert.deepEqual(pageNumbers(empty.current, empty.pages), []);

@@ -56,7 +56,7 @@ export default async function Article(props: Props) {
             </p>
             <h1>{study.title}</h1>
             <div className="byline">
-              {study.credits && <span>By <Link href="/about">Stephen Sequenzia</Link></span>}
+              <span>By <Link href="/about">Stephen Sequenzia</Link></span>
               <span className="study-meta">
                 <span>Sources checked {study.reviewed}</span>
                 <span className="duration"><Clock3 size={15}/>{study.minutes} min read</span>
@@ -73,11 +73,9 @@ export default async function Article(props: Props) {
           <section id="made" className="made" aria-labelledby="made-title">
             <h2 id="made-title">About this piece</h2>
             <dl>
-              {study.credits && <>
-                <dt>AI agents</dt><dd>{study.credits.agents}</dd>
-                <dt>My part</dt><dd>{study.credits.owner}</dd>
-                <dt>Checks</dt><dd>{study.credits.checked}</dd>
-              </>}
+              <dt>AI agents</dt><dd>{study.credits.agents}</dd>
+              <dt>My part</dt><dd>{study.credits.owner}</dd>
+              <dt>Checks</dt><dd>{study.credits.checked}</dd>
               <dt>Basis</dt>
               <dd>
                 {study.basis.map(basis => bases[basis]).join(", ")}. A review of public sources that reports no tests of my own.{" "}

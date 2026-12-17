@@ -3,8 +3,13 @@ import AxeBuilder from "@axe-core/playwright";
 import { bases, featured, formats, programs, studies } from "../lib/catalog";
 
 const deepDive = "ai-agent-software-factories";
-const slugs = [deepDive, "custom-agents", "chatkit", "agent-interfaces", "codex-ecosystem"];
-const excluded = /research-old|august|deprecated|legacy|changelog|agent builder|mcp-server|research_topics|\.mdx|private draft|validation notes|diagram direction|\/drafts\//i;
+const codex = studies.find(study => study.slug === "codex-ecosystem")!;
+const slugs = [deepDive, codex.slug];
+const facts: Record<string, { reviewed: string; sources: number; tables: number }> = {
+  [deepDive]: { reviewed: "December 15, 2026", sources: 78, tables: 6 },
+  [codex.slug]: { reviewed: "December 16, 2026", sources: 35, tables: 3 },
+};
+const excluded = /research-old|august|deprecated|legacy|changelog|mcp-server|research_topics|\.mdx|private draft|validation notes|diagram direction|\/drafts\//i;
 
 async function checkWidth(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
@@ -53,8 +58,8 @@ test("library filters, keyboard search, reset and local bookmarks", async ({ pag
   await page.getByRole("searchbox").press("Escape");
   await expectCompleteLibrary(page);
   await page.getByRole("button",{ name:"Codex", exact:true }).click();
-  await expect(cards).toHaveCount(2);
-  await page.getByRole("button",{ name:"Interfaces", exact:true }).click();
+  await expect(cards).toHaveCount(1);
+  await page.getByRole("button",{ name:"Architecture", exact:true }).click();
   await expect(cards).toHaveCount(2);
   await page.keyboard.press("/");
   await expect(page.getByRole("searchbox")).toBeFocused();
@@ -70,7 +75,7 @@ test("library filters, keyboard search, reset and local bookmarks", async ({ pag
   await expect(page).toHaveURL(/\/saved$/);
   await page.reload();
   await expect(cards).toHaveCount(1);
-  await expect(cards).toContainText("ChatKit");
+  await expect(cards).toContainText(codex.title);
   await page.getByRole("button",{name:/Remove from saved/}).click();
   await expect(page.getByText("No saved studies yet")).toBeVisible();
 });
@@ -92,19 +97,23 @@ test("mobile navigation keeps the feature accessible from Saved", async ({page})
 
 test("a Deep Dive can be found by format, topic and source and saved for later", async ({ page }) => {
   await page.goto("/");
+  // The format selector appears only while more than one format is published.
   const format = page.getByRole("combobox", {name:"Filter by format"});
-  await format.selectOption("deep-dive");
-  await expect(page.locator(".card h3")).toHaveText(["AI Agent Software Factories"]);
+  const selectable = new Set(studies.map(s => s.format)).size > 1;
+  if (selectable) {
+    await format.selectOption("deep-dive");
+    await expect(page.locator(".card h3")).toHaveText(studies.filter(s => s.format === "deep-dive").map(s => s.title));
+  }
   await page.getByRole("button", {name:"Architecture"}).click();
   await page.getByRole("searchbox").fill("WarpBench");
   await page.reload();
-  await expect(format).toHaveValue("deep-dive");
-  await expect(page.locator(".card")).toHaveCount(1);
+  if (selectable) await expect(format).toHaveValue("deep-dive");
+  await expect(page.locator(".card h3")).toHaveText(["AI Agent Software Factories"]);
   await page.locator(".card .save").focus();
   await page.keyboard.press("Enter");
-  await page.getByRole("button", {name:"Interfaces"}).click();
+  await page.getByRole("button", {name:"Codex", exact:true}).click();
   await page.getByText("Clear search and filters").click();
-  await expect(format).toHaveValue("");
+  if (selectable) await expect(format).toHaveValue("");
   await expectCompleteLibrary(page);
   await page.getByRole("link", {name:"Saved",exact:true}).click();
   await page.getByRole("link", {name:"AI Agent Software Factories"}).click();
@@ -120,6 +129,8 @@ test("static reading without JavaScript, published routes only", async ({browser
     const content = await page.locator("body").innerText();
     const metadata = await page.locator("head").innerHTML();
     expect(content+" "+metadata).not.toMatch(excluded);
+    // The Codex piece reports that Agent Builder shut down and cites its migration page.
+    if (path !== "/studies/" + codex.slug) expect(content+" "+metadata).not.toMatch(/agent builder/i);
     // The Deep Dive describes an experimental backend and a repository archive.
     if (path !== "/studies/" + deepDive) expect(content).not.toMatch(/experimental|archive/i);
     if (path === "/") {
@@ -141,16 +152,10 @@ test("static reading without JavaScript, published routes only", async ({browser
     await expect(page.locator(".prose h2[id]")).toHaveText(study.outline);
     expect(study.reviewed).toMatch(/^[A-Z][a-z]+ \d{1,2}, \d{4}$/);
     await expect(page.locator(".byline")).toContainText("Sources checked " + study.reviewed);
-    const author = page.locator(".byline").getByRole("link", {name: "Stephen Sequenzia"});
+    await expect(page.locator(".byline").getByRole("link", {name: "Stephen Sequenzia"})).toHaveAttribute("href", "/about");
     const made = page.locator("#made");
-    if (study.credits) {
-      await expect(author).toHaveAttribute("href", "/about");
-      await expect(made.locator("dt")).toHaveText(["AI agents", "My part", "Checks", "Basis", "Program"]);
-      await expect(made.locator("dd")).toContainText(Object.values(study.credits));
-    } else {
-      await expect(author).toHaveCount(0);
-      await expect(made.locator("dt")).toHaveText(["Basis", "Program"]);
-    }
+    await expect(made.locator("dt")).toHaveText(["AI agents", "My part", "Checks", "Basis", "Program"]);
+    await expect(made.locator("dd")).toContainText(Object.values(study.credits));
     await expect(made).toContainText(study.basis.map(basis => bases[basis]).join(", ") + ".");
     await expect(made).toContainText(programs[study.program]);
     await expect(made.getByRole("link")).toHaveAttribute("href", "/about#basis");
@@ -161,14 +166,12 @@ test("static reading without JavaScript, published routes only", async ({browser
     await expect(page.locator("#references a")).toHaveText(study.sources.map(([label]) => label));
     expect(await page.locator("#references a").evaluateAll(links=>links.map(a=>a.getAttribute("href"))))
       .toEqual(study.sources.map(([,href])=>href));
-    if (study.slug === deepDive) {
-      expect(study.reviewed).toBe("December 15, 2026");
-      expect(study.sources).toHaveLength(78);
-      await expect(page.locator(".prose table caption")).toHaveCount(6);
-      await page.locator(".prose sup a").first().click();
-      await expect(page).toHaveURL(/#ref-1$/);
-      await expect(page.locator("#ref-1")).toBeInViewport();
-    }
+    expect(study.reviewed).toBe(facts[study.slug].reviewed);
+    expect(study.sources).toHaveLength(facts[study.slug].sources);
+    await expect(page.locator(".prose table caption")).toHaveCount(facts[study.slug].tables);
+    await page.locator(".prose sup a").first().click();
+    await expect(page).toHaveURL(/#ref-1$/);
+    await expect(page.locator("#ref-1")).toBeInViewport();
     const citations = await page.locator(".prose sup a").evaluateAll(links => links.map(a => a.getAttribute("href")));
     expect(new Set(citations)).toEqual(new Set(study.sources.map((_, i) => "#ref-" + (i + 1))));
     const ids = await page.locator("[id]").evaluateAll(list=>list.map(item=>item.id));
@@ -256,9 +259,10 @@ for (const [width,height] of [[320,680],[390,844],[768,1024],[1024,768],[1152,78
     await expect(page).toHaveURL(new RegExp("/studies/" + featured.slug + "$"));
     await expect(page.locator(".study h1")).toHaveText(featured.title);
     await checkWidth(page);
-    await page.goto("/studies/codex-ecosystem");
-    await expect(page.locator(".study h1")).toHaveText("Mapping the Codex ecosystem");
+    await page.goto("/studies/" + codex.slug);
+    await expect(page.locator(".study h1")).toHaveText(codex.title);
     await checkWidth(page);
+    const outline = page.locator(width <= 960 ? ".mobile-outline" : ".outline-nav");
     if (width > 960) {
       const rightEdge = await page.locator(".outline-nav a").evaluateAll(links => Math.max(...links.map(link => {
         const range = document.createRange();
@@ -267,12 +271,17 @@ for (const [width,height] of [[320,680],[390,844],[768,1024],[1024,768],[1152,78
       })));
       const figure = await page.locator("figure").boundingBox();
       expect(figure!.x).toBeGreaterThan(rightEdge + 12);
-    } else await page.locator("summary").click();
-    await page.getByRole("link",{name:"Three runtime choices"}).click();
+    } else await outline.locator("summary").click();
+    await outline.getByRole("link",{name:codex.outline[1]}).click();
     await expect(page).toHaveURL(/#section-2$/);
-    await expect(page.getByRole("link",{name:"Three runtime choices"})).toHaveAttribute("aria-current","location");
-    await page.locator(".prose sup a").first().click();
-    await expect(page).toHaveURL(/#ref-1$/);
+    await expect(outline.locator('a[href="#section-2"]')).toHaveAttribute("aria-current","location");
+    // A Deep Dive previews the source in a dialog and keeps the reader's place.
+    const cite = page.locator(".prose sup a").first();
+    await cite.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("dialog")).toContainText(codex.sources[0][0]);
+    await page.keyboard.press("Escape");
+    await expect(cite).toBeFocused();
     await page.getByRole("button",{name:"Sign in"}).click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await page.keyboard.press("Escape");

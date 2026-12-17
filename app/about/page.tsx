@@ -11,7 +11,7 @@ export default function About() {
       <p>Short studies focus on one question. A Deep Dive follows a decision through real examples, compares approaches and explains where the evidence runs out.</p>
       <h2 id="method">How I publish</h2>
       <p>I choose the questions and direct AI agents to do the reading. They work only from sources anyone can open: papers, specifications, documentation and public code. Before a new piece goes live, agents that did not write the draft check its claims against those sources. I review the result and decide what to publish.</p>
-      <p>Each new piece ends with a short account of what the agents did, what I did and what was checked. The four earliest studies predate that record.</p>
+      <p>Each piece ends with a short account of what the agents did, what I did and what was checked.</p>
       <h2>How to read a finding</h2>
       <p>A finding combines evidence with interpretation. For example, a specification might describe how an agent requests permission. Where to put the approval button is a design judgment.</p>
       <p>Follow a numbered citation to check a claim against the original source. Diagrams illustrate ideas, and suggested tests are exercises you can try. The date under the title tells you when the sources were last checked.</p>

@@ -47,7 +47,7 @@ Automated research and optimization loops may merge into one program. Fine-tunin
 
 - [x] **Charter** — Align the README, agent rules, owner guide, About page and this plan with the direction above.
 - [x] **Content model** — Add program, credits and claim basis to the catalog and show them on each piece. Feature the software factories Deep Dive.
-- [ ] **Codex consolidation** — Publish one piece under `sr-001` that absorbs the custom agents and ChatKit studies. Redirect their URLs to it. Retire the agent interfaces study and send its URL to the library. Re-check every source. Never reuse a retired ID.
+- [x] **Codex consolidation** — Publish one piece under `sr-001` that absorbs the custom agents and ChatKit studies. Remove those two and the agent interfaces study, without redirects. Re-check every source. Never reuse a retired ID.
 - [ ] **Baseline** — Publish the consolidated piece by hand. Record the time and the errors as the comparison for the factory.
 - [ ] **Factory prototype** — First queue: turn an approved draft into MDX, a catalog entry and tests. The existing build and tests judge the result. The owner approves every merge. Write a Field note for each milestone.
 - [ ] **First Experiment** — Run the pilot the Deep Dive proposes: failure drills and cost per retained request on real publishing tasks. Revise the Deep Dive with the results.
