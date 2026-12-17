@@ -1,3 +1,4 @@
+import type { ComponentProps } from "react";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, ArrowUpRight, Clock3, MessageCircle } from "lucide-react";
@@ -34,9 +35,11 @@ export default async function Article(props: Props) {
         </sup>,
         Diagram: () => <figure>
           <div role="img" aria-label={study.caption} className={"paper figure-art "+study.art}
-            style={study.art === "codex" || study.art === "factory" ? undefined : { backgroundImage: "url(/art/"+study.art+")" }} />
+            style={study.art === "codex" || study.art === "factory" || study.art === "tuning" ? undefined : { backgroundImage: "url(/art/"+study.art+")" }} />
           <figcaption><strong>Fig. 1</strong> {study.caption}</figcaption>
         </figure>,
+        // Wide code scrolls inside its block, so it must be reachable by keyboard.
+        pre: (props: ComponentProps<"pre">) => <pre tabIndex={0} {...props} />,
       }}/>
     </div>
   );

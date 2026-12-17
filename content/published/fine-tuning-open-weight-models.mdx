@@ -1,0 +1,1019 @@
+<Heading n={1} />
+
+1. **What will teach the model?** Demonstrations teach behavior. Preference pairs teach a ranking. Verified outcomes let the model explore. A teacher that can score the student’s own attempts enables on-policy distillation. As NVIDIA’s guide <Cite n={1} /> advises, choose the least involved method that fits the missing skill.
+2. **Which weights can move?** Low-rank adaptation (LoRA) can support all four approaches. Its value depends on which projections receive updates, how much information the task requires and what the serving engine can load. Full tuning deserves a controlled comparison when the update must absorb a large volume of new tokens, as in continued pretraining.
+3. **What will fit and run?** Sparse models can use few parameters per token while retaining hundreds of billions in memory. Hybrids can need special kernels <Cite n={2} />, and packed training should be checked for state carried across examples. Verify one training step, one checkpoint reload and one production-shaped generation before scaling.
+
+<Diagram />
+
+**Scope and method.** The focus is language, agent and vision-language models, with shorter coverage of embeddings and diffusion. Study results are attributed to their authors, calculations show their inputs and every test I suggest is a proposal. No training runs were performed.
+
+<Heading n={2} />
+
+Hold the model, prompt, tools and test cases fixed while diagnosing the error, and change one part at a time.
+
+The table adapts NVIDIA’s technique table <Cite n={1} />. The distillation row draws on Thinking Machines <Cite n={3} />.
+
+<table className="comparison">
+  <caption>From observed failure to first intervention</caption>
+  <thead>
+    <tr><th scope="col">Observed failure</th><th scope="col">First intervention</th><th scope="col">Evidence that justifies it</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">The answer depends on a new release or live record.</th><td data-label="First intervention">Retrieve current evidence or call an API.</td><td data-label="Evidence that justifies it">The answer improves when the correct record is supplied. Track retrieval recall and citation support.</td>
+    </tr>
+    <tr>
+      <th scope="row">The model knows the answer but produces invalid JSON.</th><td data-label="First intervention">Constrained decoding and validation.</td><td data-label="Evidence that justifies it">Separate parse failures from semantically wrong values. Check whether the target fits the schema.</td>
+    </tr>
+    <tr>
+      <th scope="row">The model sees the facts but repeats a procedural error.</th><td data-label="First intervention">Supervised fine-tuning (SFT) on corrected trajectories.</td><td data-label="Evidence that justifies it">Experts can demonstrate the desired behavior across varied cases, including exceptions.</td>
+    </tr>
+    <tr>
+      <th scope="row">Two answers are valid but one is more useful.</th><td data-label="First intervention">Direct preference optimization (DPO).</td><td data-label="Evidence that justifies it">Reviewers agree on the better response to the same input and can explain why.</td>
+    </tr>
+    <tr>
+      <th scope="row">Many paths lead to a testable outcome.</th><td data-label="First intervention">Reinforcement learning with verifiable rewards (RLVR).</td><td data-label="Evidence that justifies it">A cheap, independent test can score fresh attempts. The model sometimes succeeds.</td>
+    </tr>
+    <tr>
+      <th scope="row">An expensive teacher consistently solves the task.</th><td data-label="First intervention">Distill into a smaller model.</td><td data-label="Evidence that justifies it">The teacher has a measurable advantage on target cases, and its outputs can be used for training.</td>
+    </tr>
+    <tr>
+      <th scope="row">Specialized language defeats even contextual examples.</th><td data-label="First intervention">Continued pretraining (CPT), then task SFT.</td><td data-label="Evidence that justifies it">A large, stable, permitted corpus exists and retrieval plus SFT still fails on held-out concepts.</td>
+    </tr>
+  </tbody>
+</table>
+
+### Checkpoint choice can save an entire stage
+
+Use a **base** checkpoint for a substantial shift in domain or a controlled study of post-training <Cite n={4} />. Use an **instruction** checkpoint when its existing conversational behavior is valuable. For a **reasoning** checkpoint, pin thinking mode, response budget and stop tokens; Qwen’s cards <Cite n={5} /> <Cite n={6} /> turn thinking on by default. In my reading, a truncated baseline can make a shorter tuned response look like a quality gain.
+
+<aside className="note">
+
+**Cheap diagnostic.** Re-run failures with ideal evidence and an example of the correct action. If this fixes the problem at acceptable cost, keep that baseline. If errors persist, label which missing behavior a weight update should change.
+
+</aside>
+
+<Heading n={3} />
+
+A 2026 REALM workshop paper by Laskar, Fu and Bhushan TN compared three training methods across six Qwen3 sizes from 0.6B to 32B.
+
+### Qwen3-8B on held-out xLAM calls
+
+<table>
+  <caption>Exact match, percent. Source: Laskar et al. 2026, Table 2 <Cite n={7} />. Each trained model here used xLAM data, and the untuned model received the same tool format.</caption>
+  <thead>
+    <tr><th scope="col">Training method</th><th scope="col">xLAM exact match</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Untuned</th><td>75.3%</td>
+    </tr>
+    <tr>
+      <th scope="row">LoRA SFT</th><td>87.7%</td>
+    </tr>
+    <tr>
+      <th scope="row">GRPO</th><td>84.4%</td>
+    </tr>
+    <tr>
+      <th scope="row">SFT then GRPO</th><td>86.2%</td>
+    </tr>
+  </tbody>
+</table>
+
+### What changes when the training data changes?
+
+<table>
+  <caption>Exact match with LoRA SFT. Source: Laskar et al. 2026, Table 2 <Cite n={7} />.</caption>
+  <thead>
+    <tr><th scope="col">Qwen3-8B training</th><th scope="col">xLAM test</th><th scope="col">ToolACE test</th><th scope="col">Glaive test</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Untuned</th><td>75.3%</td><td>27.6%</td><td>43.9%</td>
+    </tr>
+    <tr>
+      <th scope="row">SFT on xLAM</th><td>87.7%</td><td>26.8%</td><td>44.6%</td>
+    </tr>
+    <tr>
+      <th scope="row">SFT on ToolACE</th><td>75.9%</td><td>31.5%</td><td>44.4%</td>
+    </tr>
+    <tr>
+      <th scope="row">SFT on Glaive</th><td>74.4%</td><td>25.6%</td><td>47.5%</td>
+    </tr>
+    <tr>
+      <th scope="row">SFT on mixed data</th><td>84.6%</td><td>31.5%</td><td>45.4%</td>
+    </tr>
+  </tbody>
+</table>
+
+Training only on xLAM raised its score by **12.4 percentage points** while ToolACE fell 0.8 points. Mixed SFT gave up 3.1 points on xLAM relative to the specialist and gained 4.7 on ToolACE. The datasets differ in difficulty.
+
+Across scales, the authors report <Cite n={7} /> that LoRA SFT had the best in-distribution score in 15 of 18 settings (GRPO 2, SFT then GRPO 1). Where training and test data differed, GRPO was best in 29 of 54 settings by their count, averaging under one point ahead of SFT; 18 of those 54 are mixture-trained models that had seen the test source (see the reanalysis at the end). Each setting reports one score on 1,000 test examples. The paper reports no variance, does not say how many runs produced each score and does not say whether GRPO trained adapters or all weights. The sequential arm split the data between stages, compute was unequal and full tuning was compared only at 4B. The authors cite two earlier studies on Qwen2.5, ToolRL and Nemotron-Tool-N1, that reported GRPO generally ahead of SFT baselines, and note that “neither study systematically compares RL against a matched parameter-efficient SFT baseline across a broad range of model scales and training corpora.”
+
+<aside className="note">
+
+**Recommendation.** Train a mixed-data SFT baseline before investing in online RL. The study measures exact calls in one model family. A live agent also needs to interpret results, recover from failure and leave the environment in the right state.
+
+</aside>
+
+<Heading n={4} />
+
+Qwen3-8B is a useful dense reference. Its 36 blocks use grouped-query attention and gated feed-forward layers with different projection shapes <Cite n={8} />.
+
+### Inside a decoder block
+
+In my summary of the standard design, attention mixes information across positions through query, key, value and output projections, and the feed-forward network transforms each position through gate, up and down projections.
+
+The LoRA update for one projection, following Hu et al. <Cite n={9} />:
+
+```text
+For a projection W with shape [out, in], freeze W and learn A and B.
+y = W x + (alpha / r) B (A x)       A = [r, in]    B = [out, r]
+Trainable scalars = r × (in + out)  per independently adapted matrix
+```
+
+Here the hidden width is 4,096. With 32 query heads, eight key/value heads and width 128 per head, each key or value projection outputs 1,024 features. The intermediate layer has width 12,288.
+
+<table>
+  <caption>Trainable LoRA scalars in Qwen3-8B by target set, totals over 36 blocks</caption>
+  <thead>
+    <tr><th scope="col">Target set</th><th scope="col">Sum of input + output widths per block</th><th scope="col">Rank 16 total</th><th scope="col">Rank 32 total</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Query and value</th><td>8,192 + 5,120</td><td>7.67M</td><td>15.34M</td>
+    </tr>
+    <tr>
+      <th scope="row">All four attention projections</th><td>2 × 8,192 + 2 × 5,120</td><td>15.34M</td><td>30.67M</td>
+    </tr>
+    <tr>
+      <th scope="row">Attention and three MLP projections</th><td>26,624 + 3 × 16,384</td><td>43.65M</td><td>87.29M</td>
+    </tr>
+  </tbody>
+</table>
+
+**A placement ablation.** Rank 32 on query/value and rank 16 on all four attention projections each train 15,335,424 scalars, but both are attention-only. Thinking Machines <Cite n={10} /> found attention-only LoRA underperformed MLP-only LoRA at roughly matched parameter counts, so add an MLP-only arm: rank 8 on the gate, up and down projections trains 14,155,776 scalars; rank 9 trains 15,925,248. Then test the seven-projection adapter for extra capacity.
+
+<aside className="note">
+
+**Storage check.** The seven-projection rank-32 adapter has 87,293,952 scalars, or about 175 MB at BF16 before file metadata. That is roughly 1.1% of a nominal 8B model. The estimate excludes biases, embeddings, norms and the output head. Check the actual tensor list after injection.
+
+</aside>
+
+<Heading n={5} />
+
+The token mixer and the feed-forward network are separate design choices. A model can combine recurrent state with either a dense MLP or sparse experts.
+
+<table className="comparison">
+  <caption>Six hybrid-attention checkpoints and what to validate before a run</caption>
+  <thead>
+    <tr><th scope="col">Checkpoint</th><th scope="col">How tokens interact</th><th scope="col">What to validate before a run</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Gemma 4, 31B</th><td data-label="How tokens interact">Local sliding windows alternate with global attention <Cite n={11} />. The two use distinct rotary position settings <Cite n={12} />.</td><td data-label="What to validate before a run">Probe evidence at varying distances. Retain layer-specific attention masks and positional settings.</td>
+    </tr>
+    <tr>
+      <th scope="row">Qwen3.8-27B</th><td data-label="How tokens interact">64 layers. Each group has three Gated DeltaNet blocks and one gated attention block, with dense feed-forwards. <Cite n={6} /></td><td data-label="What to validate before a run">Inventory both projection families. Preserve the thinking template. Verify the intended handling of the multi-token prediction head.</td>
+    </tr>
+    <tr>
+      <th scope="row">Qwen3.5-35B-A3B</th><td data-label="How tokens interact">40 layers with the same 3-to-1 mixer pattern, plus a sparse feed-forward block at each layer.</td><td data-label="What to validate before a run">Check DeltaNet kernels, expert adapters and recurrent state resets at packed example boundaries.</td>
+    </tr>
+    <tr>
+      <th scope="row">Nemotron 3.5 Super VL</th><td data-label="How tokens interact">Interleaves Mamba-2 state-space layers, attention and MoE. Includes a vision encoder and connector. <Cite n={13} /></td><td data-label="What to validate before a run">Check state-space backward kernels and multimodal preprocessing. Decide which branches may change.</td>
+    </tr>
+    <tr>
+      <th scope="row">DeepSeek V4 Flash</th><td data-label="How tokens interact">Compressed sparse attention and heavily compressed attention support long contexts.</td><td data-label="What to validate before a run">Test the training implementation with compression enabled. The card <Cite n={14} /> reports only inference savings, so measure training memory.</td>
+    </tr>
+    <tr>
+      <th scope="row">Kimi K3.1 Pro</th><td data-label="How tokens interact">69 KDA layers plus 24 Gated DeepSeek Sparse Attention layers <Cite n={15} />. The model also uses MoE.</td><td data-label="What to validate before a run">Validate the two attention paths separately. Confirm that the trainer implements both for training; a successful load does not show this.</td>
+    </tr>
+  </tbody>
+</table>
+
+### Why a packed batch can silently go wrong
+
+In my reading, a recurrent mixer summarizes earlier tokens in a running state, so it can carry state across a packed boundary even when the attention mask isolates the examples. TRL’s SFT reference <Cite n={16} /> notes that BFD-packed batches for models with recurrent or convolutional layers, such as Qwen3.5, are always flattened. I found no documentation of whether recurrent state resets at those boundaries, so I would test it: run two unrelated examples together and separately with dropout off, compare logits on the second, then change only the first. Unexpected changes warrant a check of state resets, positions and convolution history.
+
+<aside className="note">
+
+**Before benchmarking speed**, inspect the kernels in the profiler. Transformers documents <Cite n={2} /> a slower fallback for Qwen3.5 when its optional fast DeltaNet dependencies are missing.
+
+</aside>
+
+<Heading n={6} />
+
+Mixture-of-experts (MoE) routing selects a subset of feed-forward networks for each token. Over a sequence, different tokens typically activate a large fraction of the experts at least once <Cite n={17} />.
+
+<table>
+  <caption>Reported total and active parameters, with two bytes per reported parameter</caption>
+  <thead>
+    <tr><th scope="col">Model</th><th scope="col">Total</th><th scope="col">Active / token</th><th scope="col">2 bytes × reported total</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Qwen3.5-35B-A3B</th><td>35B</td><td>3B</td><td>70 GB</td>
+    </tr>
+    <tr>
+      <th scope="row">Nemotron 3.5 Super VL <Cite n={13} /></th><td>120B</td><td>12B</td><td>240 GB</td>
+    </tr>
+    <tr>
+      <th scope="row">DeepSeek V4 Flash</th><td>284B</td><td>13B</td><td>568 GB</td>
+    </tr>
+    <tr>
+      <th scope="row">Kimi K3.1 Pro</th><td>2.8T</td><td>104B</td><td>5,600 GB</td>
+    </tr>
+  </tbody>
+</table>
+
+These are decimal, unsharded figures; actual downloads can use mixed formats. Active counts approximate only part of the compute, since attention, routing, communication and batch composition also affect throughput.
+
+### Plan the adapter in three passes
+
+**Shared path.** Start with attention and shared feed-forward weights where available. Freeze the router for this baseline. Qwen3.5-35B-A3B uses eight routed experts out of 256 plus a shared expert <Cite n={18} />. A change to a shared path can reach tokens routed to many different experts.
+
+**Routed path.** Some implementations pack expert weights into one three-dimensional tensor, which PEFT <Cite n={17} /> can require you to name in target_parameters, so inspect raw parameters as well as named modules. Measure adapter size and gradient coverage by expert over many batches. In my reading, a rarely selected expert can receive very little supervision.
+
+**Routing.** Unfreeze the router only with a hypothesis about domain-specific allocation. Monitor tokens per expert, routing entropy, load imbalance, overflow where capacity is capped, and old-domain quality. In my reading, even a frozen router can change its selections when earlier representations shift.
+
+<aside className="note">
+
+**A deployment constraint.** PEFT documents <Cite n={17} /> inference overhead when it materializes adapter contributions for every expert. Benchmark a compatible fused serving path or a merged model. Ai2’s December 10 preview <Cite n={19} /> describes EMO, which trains groups of experts to specialize by domain so the team can test how much of a domain’s capability fewer experts retain. Ai2 shares early results while post-training continues and targets an early 2027 release, so this is a research direction.
+
+</aside>
+
+<Heading n={7} />
+
+Choose which part of the model to change by testing perception, retrieval and generation separately. A low-rank update is useful across modalities, but the loss changes. <Cite n={20} /> <Cite n={21} /> <Cite n={22} />
+
+### Vision-language models
+
+For a model with a vision tower, connector and language decoder, feed the same question once with the original image and once with a verified transcription. If text succeeds and the image fails, inspect resolution, tiling, orientation and image-token budgets before changing weights. Repeat with images that differ in a single critical field.
+
+<table className="comparison">
+  <caption>Vision-language failures and the first training arm</caption>
+  <thead>
+    <tr><th scope="col">Failure pattern</th><th scope="col">First training arm</th><th scope="col">Discriminating test</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Correct reading, wrong response structure</th><td data-label="First training arm">Freeze vision and connector. Adapt the decoder on image-conditioned answers.</td><td data-label="Discriminating test">Score normalized field values separately from schema compliance.</td>
+    </tr>
+    <tr>
+      <th scope="row">Text succeeds, images fail across a new layout</th><td data-label="First training arm">Compare decoder-only tuning with connector plus decoder tuning.</td><td data-label="Discriminating test">Hold out an entire vendor or form family. Keep visual token budgets fixed.</td>
+    </tr>
+    <tr>
+      <th scope="row">Fine visual distinctions still disappear</th><td data-label="First training arm">Test a lower learning rate on upper vision blocks, retaining general examples.</td><td data-label="Discriminating test">Check crop-level recognition, grounding and prior capabilities on unrelated images.</td>
+    </tr>
+  </tbody>
+</table>
+
+Preserve the model’s processor and media placeholders. TRL warns <Cite n={16} /> that truncation can remove image tokens. During validation, disable truncation, measure the processed lengths, then reject or resize oversized examples explicitly. Budget video by frames and tokens per frame.
+
+### Three other model classes
+
+**Embedding and reranking models.** A bi-encoder <Cite n={23} /> embeds queries and documents independently. Train with positives, in-batch negatives and mined near misses. <Cite n={25} /> Filter alternative correct answers. Ai2’s SPECTER3 <Cite n={24} /> trains with ten hard negatives per example plus in-batch negatives, after filtering false negatives. A cross-encoder <Cite n={23} /> jointly scores a shortlist. Track Recall@k before reranking and nDCG@k after it.
+
+**Diffusion language models.** LLaDA leaves the prompt visible and randomly masks response tokens for reconstruction. <Cite n={22} /> A conventional shifted next-token loss would train a different objective. Evaluate at a fixed number of denoising steps.
+
+**Image generators.** Diffusers supports LoRA on attention projections in denoisers. <Cite n={21} /> Preserve the checkpoint’s noise or flow target and scheduler. Compare fixed prompts and seeds for concept fidelity, diversity and generalization to held-out compositions.
+
+<Heading n={8} />
+
+LoRA restricts each update to a low-rank subspace. Read together, the studies below suggest that whether that matters depends on the task, target layers, optimization and amount of new information.
+
+### What apparently conflicting experiments tell us
+
+**Broad adaptation.** Biderman et al. <Cite n={26} /> studied code and math instruction tuning and continued pretraining on Llama-2-7B, including a 20B-token regime. Standard low-rank settings learned less than full tuning but preserved more unrelated capability. Higher ranks closed most of the gap in instruction tuning but not in continued pretraining. When the update must absorb a large volume of new tokens, include a full-tuning comparison.
+
+**Targeted post-training.** Thinking Machines <Cite n={10} /> found that attention-only LoRA underperformed MLP-only LoRA even at roughly matched parameter counts, and that adding attention to the MLP adapters gave no further gain. In their Llama 3.1 8B math RL runs, rank 1 could match full tuning. They attribute this to RL supplying on the order of one bit per episode, so in my reading these runs say little about the adapter size needed to absorb a large corpus.
+
+**Optimization.** In a rank sweep on Qwen3-4B and Qwen3-8B with two of their four datasets (5,000 examples, one epoch), O’Neill et al. <Cite n={27} /> found validation-loss gains from rank flattened near 64. Across their study the best LoRA learning rate sat near 1e-3, about 33 times the full-tuning optimum, and instruction following eroded with extra epochs. The authors treat directions, not exact optima, as their reliable findings.
+
+### Choose a variant for a specific reason
+
+<table className="comparison">
+  <caption>LoRA variants and when to test them</caption>
+  <thead>
+    <tr><th scope="col">Method</th><th scope="col">What changes</th><th scope="col">When to test</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">LoRA+ / rsLoRA</th><td data-label="What changes">LoRA+ <Cite n={28} /> separates A and B learning rates. rsLoRA <Cite n={29} /> scales by alpha divided by the square root of rank.</td><td data-label="When to test">Try one change at a time if rank scaling or optimization looks unstable.</td>
+    </tr>
+    <tr>
+      <th scope="row">DoRA <Cite n={30} /></th><td data-label="What changes">Learns weight magnitude separately and uses a low-rank direction update.</td><td data-label="When to test">Test if vanilla LoRA plateaus. Benchmark extra compute and merge support.</td>
+    </tr>
+    <tr>
+      <th scope="row">PiSSA <Cite n={31} /> / EVA <Cite n={32} /> / LoftQ <Cite n={33} /></th><td data-label="What changes">Initialize from weight singular vectors, input activations or quantization error, respectively.</td><td data-label="When to test">Try when convergence, allocation across layers or quantization is the measured bottleneck.</td>
+    </tr>
+    <tr>
+      <th scope="row">Soft prompts <Cite n={35} /> / prefix tuning <Cite n={36} /></th><td data-label="What changes">Learn virtual input embeddings or per-layer prefixes <Cite n={34} />.</td><td data-label="When to test">Useful for very small per-task state if the serving stack supports them. Measure context overhead.</td>
+    </tr>
+    <tr>
+      <th scope="row">Partial or full tuning</th><td data-label="What changes">Unfreeze selected blocks, a head, a connector or the entire model.</td><td data-label="When to test">Use for new modality mappings or persistent underfitting after a fair adapter sweep.</td>
+    </tr>
+  </tbody>
+</table>
+
+In multilingual instruction tuning on two datasets, Wijewardhana et al. <Cite n={37} /> (2026) found no significant advantage for DoRA, VeRA, AdaLoRA or PiSSA over basic LoRA. Of this table’s methods they tested only DoRA and PiSSA. Keep vanilla LoRA as the control.
+
+<Heading n={9} />
+
+Separate frozen weight storage, training arithmetic, optimizer state and the format you plan to serve. They can all be different in a single run.
+
+<table className="comparison">
+  <caption>Low-precision methods and their main trade-off</caption>
+  <thead>
+    <tr><th scope="col">Method</th><th scope="col">What the system does</th><th scope="col">Main trade-off</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">BF16 LoRA</th><td data-label="What the system does">Keeps frozen backbone weights at two bytes each. Only adapters need gradients and optimizer state.</td><td data-label="Main trade-off">Straightforward quality reference when there is room for activations and workspace.</td>
+    </tr>
+    <tr>
+      <th scope="row">QLoRA</th><td data-label="What the system does">Stores a frozen, typically 4-bit base and computes through dequantized blocks into trainable adapters.</td><td data-label="Main trade-off">Lower weight memory. Format support can change accuracy, as Unsloth notes for Qwen3.5 <Cite n={38} />; measure throughput on your kernel.</td>
+    </tr>
+    <tr>
+      <th scope="row">FP8 or FP4 training</th><td data-label="What the system does">Runs selected matrix operations in low precision, usually with scaling and higher-precision state elsewhere. <Cite n={39} /> <Cite n={40} /></td><td data-label="Main trade-off">Benefits depend on GPU, kernel, tensor shape and numerical recipe. Check loss and gradient stability.</td>
+    </tr>
+    <tr>
+      <th scope="row">Post-training quantization</th><td data-label="What the system does">Converts the trained artifact for inference. Some methods, such as GPTQ <Cite n={41} />, need calibration data.</td><td data-label="Main trade-off">Low added training cost. Re-evaluate rare labels, exact output and long-context behavior.</td>
+    </tr>
+    <tr>
+      <th scope="row">Quantization-aware training (QAT)</th><td data-label="What the system does">Simulates target quantization during optimization, then converts to the intended representation. <Cite n={42} /></td><td data-label="Main trade-off">Justified when measured export loss persists. Match grouping, numerical format and the actual serving kernel.</td>
+    </tr>
+  </tbody>
+</table>
+
+### How QLoRA works
+
+The original method uses NF4, a codebook designed around normally distributed weights, double quantization of scale metadata and paged optimizers to manage spikes. The authors demonstrated 65B tuning on a 48 GB GPU in their setup. That result does not size a modern multimodal run with longer sequences or different optimizer choices.
+
+**Model-specific exception.** Unsloth’s Qwen3.5 guide <Cite n={38} />, as of December 2026, recommends BF16 tuning because of quantization differences and flags bitsandbytes limitations for MoE. Treat this as implementation guidance for that family. DeepSeek V4’s <Cite n={14} /> Flash and Pro checkpoints store expert weights in FP4 (the Base checkpoints use FP8), a different representation from an NF4 QLoRA base.
+
+<aside className="note">
+
+**Proposed export test.** Compare the original BF16 model, the quantized base, the base plus adapter and the final served artifact. Merging into quantized weights requantizes them and changes rounding <Cite n={17} />. Keep the adapter and exact parent revision so the conversion can be repeated.
+
+</aside>
+
+<Heading n={10} />
+
+In my reading, continued pretraining changes the distribution the model expects, while supervised tuning defines which responses it should produce under a given context. Biderman et al. <Cite n={26} /> compare the two regimes.
+
+### When unlabeled domain text earns its cost
+
+Choose CPT <Cite n={1} /> for durable terminology, notation or patterns that recur across many tasks. As a starting setup, I would train on tokenized documents with next-token prediction, respect document boundaries and reserve a domain holdout. For an existing chat model, track instruction following from the first checkpoint. When Thinking Machines <Cite n={3} /> mid-trained Qwen3-8B on internal documents, mixing in at least 30% chat data preserved most instruction following, but no mix, even 100% chat data, kept the original IF-eval score. On-policy distillation from the original model then recovered nearly all of it.
+
+**Proposed test:** run **SFT alone versus CPT followed by the same SFT**. Hold the downstream data, evaluator and serving prompt fixed. Include a general-data replay arm to measure forgetting. Abbes et al. <Cite n={43} /> found that replay made continual pretraining across languages more stable, and that small replay rates were a better use of compute than a larger model. Their shift was a change of language, not of domain, so I would tune the replay rate for each domain. Report added GPU-hours per downstream gain.
+
+### Supervised data pipeline
+
+<table className="comparison">
+  <caption>Stages of a supervised data pipeline</caption>
+  <thead>
+    <tr><th scope="col">Stage</th><th scope="col">Implementation</th><th scope="col">Failure it prevents</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Partition</th><td data-label="Implementation">Split by source, workflow, entity and time before generating variants. Group duplicates and translated or synthetic siblings.</td><td data-label="Failure it prevents">Shared templates or the same incident leaking into train and test.</td>
+    </tr>
+    <tr>
+      <th scope="row">Curate</th><td data-label="Implementation">Keep successes, corrections and recoveries. Remove secrets and unlicensed material. Record provenance and consent boundaries.</td><td data-label="Failure it prevents">Learning obsolete actions, sensitive values or a teacher’s systematic mistakes.</td>
+    </tr>
+    <tr>
+      <th scope="row">Balance</th><td data-label="Implementation">Stratify by task, difficulty, length, tool family, language and whether a call is needed. Count supervised tokens as well as rows.</td><td data-label="Failure it prevents">Dominance by long answers or the easiest high-volume workflow.</td>
+    </tr>
+    <tr>
+      <th scope="row">Synthesize</th><td data-label="Implementation">Generate alternatives only for training cases. Validate outputs independently. Sample accepted and rejected items for review.</td><td data-label="Failure it prevents">Rewarding stylistic imitation or repeatedly filtering out valid alternatives.</td>
+    </tr>
+    <tr>
+      <th scope="row">Version</th><td data-label="Implementation">Pin a manifest, transformation code, tokenizer, template, loss mask and evaluator. Hash the rendered training examples.</td><td data-label="Failure it prevents">Attributing a formatting or sampling change to a new optimizer.</td>
+    </tr>
+  </tbody>
+</table>
+
+<aside className="note">
+
+**Proposed test: the marginal value of more data.** Compare one pass through a larger unique set with repeated passes over a smaller one at similar target-token counts. O’Neill et al. <Cite n={27} /> found that more examples lowered loss without moving the best epoch count beyond about two. Track general instruction following alongside the domain score.
+
+</aside>
+
+<Heading n={11} />
+
+For a multi-turn assistant, keep the conversation as context and choose deliberately which tokens are predictions the model should learn to make.
+
+### Example training record for a read-only CI assistant
+
+<table>
+  <caption>Which tokens train in one simplified record</caption>
+  <thead>
+    <tr><th scope="col">Role</th><th scope="col">Rendered content, simplified</th><th scope="col">Loss</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">System</th><td>Use only recorded build results. Cite the job identifier.</td><td>Masked</td>
+    </tr>
+    <tr>
+      <th scope="row">User</th><td>Why did build 142 fail?</td><td>Masked</td>
+    </tr>
+    <tr>
+      <th scope="row">Assistant</th><td>Call get_jobs with build_id equal to 142.</td><td>Train</td>
+    </tr>
+    <tr>
+      <th scope="row">Tool</th><td>Job 93 failed. Test dataset was missing. All other jobs passed.</td><td>Masked</td>
+    </tr>
+    <tr>
+      <th scope="row">Assistant</th><td>Job 93 failed because the test dataset was missing.</td><td>Train</td>
+    </tr>
+  </tbody>
+</table>
+
+Serialize native tool definitions, typed arguments, call IDs and results through the model’s production chat template. The example is simplified; store the actual structured call, and include the assistant’s end-of-turn token where the model expects it.
+
+```text
+loss = -sum(mask[t] × log p(token[t] | preceding tokens)) / sum(mask)
+mask = 1 on target tokens, 0 on prompts, observations and padding
+```
+
+This is one normalization choice; NVIDIA’s Nemotron 3 Super recipe <Cite n={44} /> switches to per-conversation averaging partway through SFT. TRL’s assistant_only_loss <Cite n={16} /> requires a template that identifies generated spans, and TRL patches the template for Qwen3 automatically. Inspect the decoded labels after applying the template, packing and truncation. Check that the tool call is inside the trained span, that tool responses stay visible to attention and that the first token of an unrelated packed example never becomes a target of the prior one.
+
+### Four proposed tests before a large run
+
+1. Overfit a tiny, diverse batch and inspect fresh generations.
+2. Compare target-token loss for packed and unpacked records with the same positions and dropout off.
+3. Compare one large-batch gradient with accumulated microbatches of unequal target lengths. Normalize by the global target count if that is the intended objective.
+4. Save, reload and compare next-token scores under the production template.
+
+<aside className="note">
+
+**Watch the denominator.** A batch of 32,000 tokens, of which 1,000 are assistant tokens, has only 1,000 supervised targets. Logging both rates makes a change in packing or prompt length visible.
+
+</aside>
+
+<Heading n={12} />
+
+Rafailov et al. <Cite n={45} /> note that relative judgments of response quality are often easier to collect than expert demonstrations. Preference training makes those comparisons usable.
+
+### Direct preference optimization
+
+For the same prompt x, collect a preferred completion and a rejected one. Score each under the trainable policy and a fixed reference, often the starting SFT checkpoint. DPO widens the gap between the preferred and rejected answers’ log-ratios against that reference, without training a separate reward model. In practice, TRL notes <Cite n={46} />, this typically happens by suppressing the rejected answer rather than raising the preferred one.
+
+```text
+d(y) = log policy(y | x) - log reference(y | x)
+margin = d(chosen) - d(rejected)
+DPO loss = -log sigmoid(beta × margin)
+```
+
+If d(chosen) is -0.2 and d(rejected) is -1.0, the margin is +0.8 even though both probabilities fell relative to the reference. Monitor generation quality and chosen log-probability alongside pair accuracy. Keep the reference identical to the intended starting policy. With adapters, check which weights serve as the reference: disabling a trained SFT adapter makes the base model the reference. TRL v1.20.0 <Cite n={47} /> copies the adapter instead, and falls back to the base model, with a warning, only when PEFT older than 0.20.0 is combined with target_parameters.
+
+<table className="comparison">
+  <caption>Preference methods compared</caption>
+  <thead>
+    <tr><th scope="col">Method</th><th scope="col">Signal and mechanism</th><th scope="col">Reason to consider it</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">DPO</th><td data-label="Signal and mechanism">Same-prompt pairs, relative to a reference.</td><td data-label="Reason to consider it">A straightforward baseline. For fixed data and reference, precompute reference scores to reduce live memory.</td>
+    </tr>
+    <tr>
+      <th scope="row">SimPO <Cite n={48} /></th><td data-label="Signal and mechanism">Length-normalized likelihood and a target margin without a reference model.</td><td data-label="Reason to consider it">Test when response length biases pairs. Compare short and long answers independently.</td>
+    </tr>
+    <tr>
+      <th scope="row">ORPO <Cite n={49} /></th><td data-label="Signal and mechanism">Combines supervised likelihood with an odds-ratio preference term.</td><td data-label="Reason to consider it">Can combine imitation and ranking in one stage when preferred responses are good demonstrations.</td>
+    </tr>
+    <tr>
+      <th scope="row">KTO <Cite n={50} /></th><td data-label="Signal and mechanism">Individual desirable or undesirable examples.</td><td data-label="Reason to consider it">Useful when outcomes are labeled separately. Check label balance and whether feedback represents the intended users.</td>
+    </tr>
+    <tr>
+      <th scope="row">Reward model plus PPO <Cite n={51} /></th><td data-label="Signal and mechanism">Learn a scalar scorer from comparisons, then optimize sampled answers with a value baseline.</td><td data-label="Reason to consider it">Useful if the scorer must judge new attempts. Budget for calibration, reward drift and additional model state.</td>
+    </tr>
+  </tbody>
+</table>
+
+<aside className="note">
+
+**Proposal: build difficult pairs.** For a failed build, compare two well-written answers that differ in whether they identify the actual failing job. Keep length, formatting and context similar. Blind the reviewer to producing model and randomize answer order.
+
+</aside>
+
+<Heading n={13} />
+
+Reinforcement learning with verifiable rewards describes the feedback source. GRPO, PPO and GSPO describe ways to update the policy using feedback.
+
+### One prompt, four attempts
+
+```text
+Verified outcomes                      0       1       1       0
+Group mean = 0.5, population SD = 0.5
+Standardized advantage                -1      +1      +1      -1
+```
+
+Group Relative Policy Optimization <Cite n={52} /> (GRPO) samples several completions per prompt. It compares each reward with the group average and, in the original, divides by the group standard deviation; TRL <Cite n={53} /> can turn that scaling off. The example uses the population SD for clarity. TRL v1.20.0 <Cite n={54} /> uses the sample SD, which gives about ±0.87 for this group. This within-prompt baseline replaces a learned critic. In a constant-reward group, the centered task signal vanishes.
+
+For each generated token, form a likelihood ratio between the current policy and the policy that generated the data. A clipped surrogate limits the benefit of pushing that ratio too far in the favorable direction. The original <Cite n={52} /> adds a KL penalty to the loss to control divergence from a reference; TRL <Cite n={53} /> sets its weight to zero by default.
+
+<table className="comparison">
+  <caption>Policy-update approaches compared</caption>
+  <thead>
+    <tr><th scope="col">Approach</th><th scope="col">Distinguishing choice</th><th scope="col">What to watch</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">PPO</th><td data-label="Distinguishing choice">Uses a learned value function to estimate advantages, often with a separate reward model.</td><td data-label="What to watch">Critic errors, extra state and sensitivity to reward scaling.</td>
+    </tr>
+    <tr>
+      <th scope="row">GRPO</th><td data-label="Distinguishing choice">Compares responses to the same prompt. Common variants change reward scaling or loss normalization.</td><td data-label="What to watch">Fraction of groups with any reward variation, length drift and entropy.</td>
+    </tr>
+    <tr>
+      <th scope="row">DAPO <Cite n={55} /></th><td data-label="Distinguishing choice">Asymmetric clipping, dynamic sampling, token-level aggregation and overlength shaping.</td><td data-label="What to watch">Extra rollouts discarded to get informative groups. A loss flag alone may omit the rest of the recipe.</td>
+    </tr>
+    <tr>
+      <th scope="row">GSPO <Cite n={56} /></th><td data-label="Distinguishing choice">Clips a length-normalized sequence likelihood ratio at sequence level.</td><td data-label="What to watch">The authors report better MoE stability. Check long trajectories and sequence outliers on your stack.</td>
+    </tr>
+  </tbody>
+</table>
+
+<aside className="note">
+
+**Do gains reflect new skills?** Yue et al. <Cite n={57} /> found RLVR-trained models ahead of their base models at small k but behind at large k, and Nguyen et al. <Cite n={58} /> found RLVR sharpened easier problems more than harder ones. Evaluate pass@1, the chance of any success in k tries, and coverage by difficulty. A gain at pass@1 can coexist with fewer problems solved in any of many tries.
+
+</aside>
+
+<Heading n={14} />
+
+For an agent, one sample can contain multiple model calls, tool results and state transitions. The slowest or least trustworthy component can determine the value of the update. <Cite n={59} />
+
+### Architecture for an online training run
+
+<table className="comparison">
+  <caption>Components of an online training run</caption>
+  <thead>
+    <tr><th scope="col">Component</th><th scope="col">Produces</th><th scope="col">Operational check</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Task service</th><td data-label="Produces">A versioned task, initial state, allowed actions and time limit.</td><td data-label="Operational check">Recreate the same state for each attempt. Isolate side effects and fixtures.</td>
+    </tr>
+    <tr>
+      <th scope="row">Rollout workers</th><td data-label="Produces">Policy-generated tokens, tool calls, observations, sampled log-probabilities and a policy version.</td><td data-label="Operational check">Exclude tool outputs from the action loss. Record decoding constraints and termination reason.</td>
+    </tr>
+    <tr>
+      <th scope="row">Verifier</th><td data-label="Produces">A result from final state, hidden tests or an independently calibrated rubric.</td><td data-label="Operational check">Track timeouts and infrastructure failures separately from incorrect actions.</td>
+    </tr>
+    <tr>
+      <th scope="row">Learner</th><td data-label="Produces">Advantages, masked policy loss, updated parameters and checkpoints.</td><td data-label="Operational check">Monitor KL, entropy, clipping, ratio tails, gradient norms and the fraction of useful groups.</td>
+    </tr>
+    <tr>
+      <th scope="row">Weight sync</th><td data-label="Produces">A versioned policy snapshot for generation.</td><td data-label="Operational check">Bound queue age and reject stale samples. Compare trainer and inference log-probabilities on a fixed replay.</td>
+    </tr>
+  </tbody>
+</table>
+
+**Synchronous** collection keeps versions simple but waits for stragglers. **Asynchronous** collection overlaps generation and updates but introduces policy lag. <Cite n={60} /> Even with one version, differences in kernels, precision or sampling transforms can perturb probabilities. <Cite n={60} /> Track the discrepancy and inspect outliers before applying importance weighting or masking.
+
+### Treat the verifier as a model under evaluation
+
+Audit high-reward outputs against held-out tests and expert labels. <Cite n={63} /> Zhou et al. <Cite n={61} /> (December 2026) report that on arithmetic with a planted “python” shortcut, models matched in accuracy collapsed in 0% versus 100% of runs under the same biased verifier. Static checks missed this susceptibility, while the first few RL updates predicted collapse, so log early-training behavior too. Gate efficiency or style bonuses on binary task correctness, as Scalena et al. <Cite n={62} /> do.
+
+<aside className="note">
+
+**An agent-specific result.** Scalena et al. <Cite n={62} /> report that leftover scratch artifacts on SWE-bench Verified fell from 29.5% under a correctness-only reward to 5.4% with their strict task-specific patch rubric, with no significant change in resolve rate. That is a useful secondary objective when functional tests alone miss cleanup quality.
+
+</aside>
+
+<Heading n={15} />
+
+A teacher can supply complete demonstrations, token distributions or feedback on the states a smaller model actually visits.
+
+<table className="comparison">
+  <caption>Ways to learn from a teacher</caption>
+  <thead>
+    <tr><th scope="col">Strategy</th><th scope="col">What the student learns from</th><th scope="col">Cost or limitation</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Offline imitation</th><td data-label="What the student learns from">Teacher-written responses, trained with ordinary SFT <Cite n={3} />.</td><td data-label="Cost or limitation">Reusable examples and flexible tokenizers. Little direct exposure to the student’s own errors.</td>
+    </tr>
+    <tr>
+      <th scope="row">Offline soft targets</th><td data-label="What the student learns from">Teacher probabilities on a fixed set of prefixes (Hinton et al. <Cite n={64} />). Often minimize forward KL from teacher to student (Agarwal et al. <Cite n={65} />).</td><td data-label="Cost or limitation">Dense signal, but expensive logits. Top-k storage discards tail mass. Align vocabularies.</td>
+    </tr>
+    <tr>
+      <th scope="row">On-policy distillation (OPD)</th><td data-label="What the student learns from">Sample a student response. Ask the teacher to score each visited prefix. One recipe uses reverse KL toward the teacher.</td><td data-label="Cost or limitation">Student generation and teacher scoring repeat during training. A text-only API may lack the needed log-probabilities.</td>
+    </tr>
+    <tr>
+      <th scope="row">Self-distillation <Cite n={66} /></th><td data-label="What the student learns from">A teacher copy receives privileged demonstrations or other context. The student sees the production input.</td><td data-label="Cost or limitation">Can internalize behavior from examples. Test for leakage and reliance on unavailable context.</td>
+    </tr>
+  </tbody>
+</table>
+
+### An empirical result with an important cost caveat
+
+Thinking Machines <Cite n={3} /> started from a Qwen3-8B-Base student already fine-tuned on 400,000 prompts, with Qwen3-8B as the teacher. They report AIME 2024 rising from about 60% to 70% after roughly 150 OPD steps, about 77,000 prompts with four samples each. Their estimate that offline SFT would need two million prompts to reach 70% was extrapolated, not measured.
+
+### Failure modes to test
+
+A sampled-token reverse-KL signal compares log probabilities for the same chosen token at the same prefix. Fu et al. <Cite n={67} /> show that mismatched tokenizers or special tokens, such as end-of-sequence markers, can give a correct token low teacher probability and distort the signal. In my reading, tool-call markers are a likely case of the same problem. Fu et al. also identify weak teacher guidance on unfamiliar student prefixes. Audit scores by trajectory depth and compare with verified offline demonstrations.
+
+<aside className="note">
+
+**When to test OPD.** If a capable student usually starts correctly but makes predictable mistakes after its own imperfect actions, teacher feedback on those states is valuable. If the teacher only emits text, start with verified offline traces or corrections.
+
+</aside>
+
+<Heading n={16} />
+
+Four published approaches show how builders have combined sequential training, independent specialists and distillation. The objectives remain separable engineering decisions.
+
+### Ai2 Olmo 3: reproducible stages
+
+The Think path uses supervised reasoning examples, preference optimization and RLVR. The separate RL Zero checkpoints <Cite n={4} /> (7B) start directly from base models. Ai2 releases intermediate checkpoints and Dolci datasets for the stages. This makes the family useful for isolating how each step affects tool use or general instruction following.
+
+### DeepSeek V4: specialists first
+
+The release <Cite n={14} /> describes independent domain models trained through SFT and GRPO, followed by on-policy distillation into a single model. The specialist teachers are complete trained policies: the technical report <Cite n={68} /> trains each one separately, starting with SFT. The routed experts inside an MoE layer are feed-forward subnetworks selected per token. The two meanings of expert imply very different deployment and training costs.
+
+### M3OPD-Reasoner: multimodal consolidation
+
+This November 2026 preprint <Cite n={69} /> compares mixed training with specialist teachers on image STEM, image perception and video. Starting with Qwen3.5-9B, the authors report their strongest teacher recipe used GSPO directly, followed by multi-teacher OPD. Mixed RL then improved the student further on the same prompts. Their comparison spans 21 benchmarks. Replication on an independent domain remains important.
+
+### Reasoning budgets: teaching the model when to stop
+
+Lv et al. <Cite n={70} /> report that a length penalty shortened a single policy’s reasoning, yet jointly trained effort settings converged toward similar lengths, while multi-teacher OPD preserved distinct budgets: across 33 benchmarks the low and medium settings used 58% and 43% fewer thinking tokens than high. They also found that one RL stage with a token-level KL anchor on the high tier separates the tiers, but slowly and with no clear separation on agent tasks. Adding natural-language effort instructions to that stage gave a policy competitive with multi-teacher OPD at matched thinking length on general and reasoning tasks. Although trained only on single-turn prompts, that policy also kept thinking length ordered by effort on 19 of 20 model and benchmark pairs in multi-turn code and agent tasks, with low using 60% to 68% of high’s thinking tokens on the agent benchmarks. By contrast, tiers distilled from single-turn data with discrete effort tags lost their separation on unseen agentic tasks, where effort acted mainly through the number of interaction turns. Adding agentic trajectories to distillation restored it, and the compression from length-penalized RL did carry over to those tasks. Test each budget against quality, latency and stop behavior.
+
+<aside className="note">
+
+**Implication for smaller teams.** Save an evaluation snapshot after every stage. Compare each added stage against spending the same budget on new supervised examples. In my reading, separate specialists are worth testing when measured interference between domains outweighs the cost of training and serving teachers.
+
+</aside>
+
+<Heading n={17} />
+
+These recommendations rest on documented capabilities, and a listed feature does not guarantee support for every model, kernel and precision combination.
+
+<table className="comparison">
+  <caption>Training stacks for a first experiment</caption>
+  <thead>
+    <tr><th scope="col">Stack</th><th scope="col">Best reason to choose it</th><th scope="col">What to check first</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Transformers + PEFT + TRL</th><td data-label="Best reason to choose it">A Python baseline for custom processing, adapters, SFT, DPO and GRPO. TRL launches multi-GPU jobs <Cite n={71} /> with torchrun, with Accelerate underneath.</td><td data-label="What to check first">Inspect the actual template, masked labels and trainable tensor names. Pin all packages together.</td>
+    </tr>
+    <tr>
+      <th scope="row">Axolotl <Cite n={72} /></th><td data-label="Best reason to choose it">Versionable YAML for repeatable training jobs, packing, preference methods, QAT, FSDP2 and DeepSpeed.</td><td data-label="What to check first">Save the resolved configuration. Confirm that the selected kernels preserve example boundaries.</td>
+    </tr>
+    <tr>
+      <th scope="row">LlamaFactory <Cite n={73} /></th><td data-label="Best reason to choose it">Compare full, frozen-layer and adapter recipes across many language and vision models with a common interface.</td><td data-label="What to check first">Inspect the selected template and target layers. The tool-calling study <Cite n={7} /> above used it for SFT.</td>
+    </tr>
+    <tr>
+      <th scope="row">MS-SWIFT</th><td data-label="Best reason to choose it">Strong candidate for multimodal and Qwen-family work with Transformers and Megatron backends.</td><td data-label="What to check first">Test processor parity and checkpoint conversion between backends. Pin the version and the CLI: 5.0 <Cite n={74} />, released December 9, 2026, adds a v5 CLI alongside the default v4 one, selected with <code>USE_SWIFT_V5=1</code>.</td>
+    </tr>
+    <tr>
+      <th scope="row">Unsloth</th><td data-label="Best reason to choose it">Optimized kernels and approachable examples for a constrained GPU or quick pilot.</td><td data-label="What to check first">Measure performance and output parity on the exact model. Check current low-bit guidance for each family.</td>
+    </tr>
+    <tr>
+      <th scope="row">MLX LM <Cite n={76} /></th><td data-label="Best reason to choose it">Run local LoRA or quantized LoRA on supported models on Apple silicon <Cite n={75} />.</td><td data-label="What to check first">Allow room for activations. Test conversion if production uses a different runtime.</td>
+    </tr>
+    <tr>
+      <th scope="row">MaxText <Cite n={77} /></th><td data-label="Best reason to choose it">JAX and TPU environments with an existing sharding and checkpoint workflow.</td><td data-label="What to check first">Verify the architecture, post-training recipe and checkpoint layout against the intended accelerator mesh.</td>
+    </tr>
+    <tr>
+      <th scope="row">Tinker <Cite n={78} /> <Cite n={79} /></th><td data-label="Best reason to choose it">Managed training and sampling primitives when the team wants to write its own learning loop.</td><td data-label="What to check first">Check supported models, data handling, export options and billed training versus generated tokens.</td>
+    </tr>
+  </tbody>
+</table>
+
+### A proposed framework bake-off
+
+Use the same 100 rendered examples, parent revision, target modules, rank, precision, target tokens per update and evaluation script. Compare first-step loss and gradients before speed. Record peak allocated and reserved memory, supervised tokens per second, wall time to a quality target and the cost of recovering from an interrupted job.
+
+<Heading n={18} />
+
+Separate the numerical training backend from the system that schedules generation, tool interaction, verification and synchronization. <Cite n={59} />
+
+<table className="comparison">
+  <caption>Distributed and online training projects</caption>
+  <thead>
+    <tr><th scope="col">Project</th><th scope="col">What it coordinates</th><th scope="col">When I would choose it</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">TRL GRPO</th><td data-label="What it coordinates">An accessible trainer with custom rewards, tool calls <Cite n={53} /> and optional vLLM generation.</td><td data-label="When I would choose it">One verifiable task or a controlled experiment before introducing distributed services.</td>
+    </tr>
+    <tr>
+      <th scope="row">verl <Cite n={80} /></th><td data-label="What it coordinates">FSDP2 or Megatron workers, vLLM or SGLang rollouts, multi-turn tool loops and flexible worker placement.</td><td data-label="When I would choose it">A team needs to change the environment, rollout engine or backend independently. Validate weight synchronization early.</td>
+    </tr>
+    <tr>
+      <th scope="row">slime <Cite n={81} /></th><td data-label="What it coordinates">A direct Megatron and SGLang path for custom rollout generation, rewards and model updates.</td><td data-label="When I would choose it">The organization already runs those engines and wants control over their native settings.</td>
+    </tr>
+    <tr>
+      <th scope="row">NeMo RL <Cite n={82} /></th><td data-label="What it coordinates">GRPO, GSPO, DAPO, preference tuning and distillation with NVIDIA training backends and Megatron Bridge.</td><td data-label="When I would choose it">Large MoE or multimodal projects needing model parallelism, checkpoint conversion and teacher workers.</td>
+    </tr>
+    <tr>
+      <th scope="row">OpenRLHF <Cite n={83} /></th><td data-label="What it coordinates">Ray-based orchestration of training roles and vLLM generation.</td><td data-label="When I would choose it">An existing Ray platform running reward-model, PPO or group-based experiments. Size colocated workers carefully.</td>
+    </tr>
+    <tr>
+      <th scope="row">TorchTitan <Cite n={84} /></th><td data-label="What it coordinates">PyTorch-native large-model training with composable parallelism and model code.</td><td data-label="When I would choose it">A platform team needs to modify distributed training internals. Budget for integration with the rollout environment.</td>
+    </tr>
+    <tr>
+      <th scope="row">Megatron Core</th><td data-label="What it coordinates">Tensor, pipeline, context and expert parallel building blocks.</td><td data-label="When I would choose it">The model architecture, communication topology or expert layout dictates how training is partitioned.</td>
+    </tr>
+  </tbody>
+</table>
+
+### A suggested deployment layout
+
+For a Kubernetes GPU cluster, keep an offline training job and an independent evaluation job first. For online learning, add a rollout pool, isolated CPU tool workers and a bounded queue of scored trajectories. A coordinator tracks policy versions and task leases. Persist completed attempts before retrying stalled work so that a retried task cannot be counted twice.
+
+<aside className="note">
+
+**Proposed admission test.** Require one model load, backward step, optimizer step, generation, checkpoint restart and export on the intended hardware. Repeat with the longest supported input and a real tool transcript.
+
+</aside>
+
+<Heading n={19} />
+
+These are unsharded planning calculations in decimal GB. They exclude activations, workspaces, communication buffers, caches, fragmentation and extra models.
+
+### Persistent parameter state under explicit assumptions
+
+<table>
+  <caption>Persistent parameter state, unsharded, in decimal GB</caption>
+  <thead>
+    <tr><th scope="col">Parameters</th><th scope="col">4-bit raw base</th><th scope="col">BF16 base</th><th scope="col">Full AdamW at 16 bytes</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">8B</th><td>4 GB</td><td>16 GB</td><td>128 GB</td>
+    </tr>
+    <tr>
+      <th scope="row">27B</th><td>13.5 GB</td><td>54 GB</td><td>432 GB</td>
+    </tr>
+    <tr>
+      <th scope="row">35B</th><td>17.5 GB</td><td>70 GB</td><td>560 GB</td>
+    </tr>
+    <tr>
+      <th scope="row">70B</th><td>35 GB</td><td>140 GB</td><td>1,120 GB</td>
+    </tr>
+    <tr>
+      <th scope="row">120B</th><td>60 GB</td><td>240 GB</td><td>1,920 GB</td>
+    </tr>
+  </tbody>
+</table>
+
+The 16-byte example follows DeepSpeed’s ZeRO layout <Cite n={85} />: two bytes for BF16 weights, two for BF16 gradients, four for FP32 master weights and eight for two FP32 moments. Transformers’ memory guide <Cite n={86} /> keeps gradients in FP32, which gives 18 bytes. Some optimizers compress state; 8-bit AdamW needs two bytes per parameter for it. Four-bit weights also need quantization constants: 0.5 bits per parameter in QLoRA’s <Cite n={87} /> blocks, or 0.127 bits with double quantization.
+
+```text
+LoRA planning floor = frozen base bytes + trainable count × state bytes
+Nominal 8B BF16 + rank 32 on seven projections
+16 GB + 87,293,952 × 16 bytes = 17.40 GB before dynamic allocations
+Qwen3-8B parameters = 36 layers × 192,946,432 + 2 × 151,936 × 4,096 + 4,096
+                   = 8,190,735,360 (per layer includes 8,448 norm weights;
+                     untied embedding and output head; final norm)
+Qwen3-8B BF16: 16.38 GB + 1.40 GB = 17.78 GB
+```
+
+A nominal 8B base at a flat 0.5 bytes per weight plus the same adapter state comes to 5.40 GB, or 5.49 GB for Qwen3-8B, and about 7.4 GB if its untied embedding and output head (2 × 151,936 × 4,096 = 1.24B parameters) stay in BF16. On a 24 GB card (decimal, as throughout this section), the 17.78 GB BF16 floor plus the 2.49 GB of logits below leaves about 3.7 GB. If the loss makes an FP32 copy while the BF16 logits are still held, as Transformers’ default causal-LM loss <Cite n={88} /> does, the two copies need 7.47 GB, more than the 6.22 GB left after the floor. Test BF16 at a small microbatch and short context, then compare QLoRA. These figures cannot establish a maximum sequence length.
+
+### Two allocations that can dominate
+
+**Logits.** A materialized BF16 tensor for 8,192 positions and Qwen3-8B’s 151,936-token vocabulary consumes about 2.49 GB per sequence. A fused loss such as Cut Cross-Entropy <Cite n={89} /> computes the loss without materializing all the logits. Check whether the loss path upcasts to FP32 (4.98 GB).
+
+**Rollouts.** A conventional BF16 key/value cache for 36 layers, eight KV heads and head width 128 uses 147,456 bytes per token. A single 8,192-token sequence takes 1.21 GB. Eight independent sequences take 9.66 GB before allocator overhead. Shared prefixes, caching precision and hybrid attention change this figure.
+
+<Heading n={20} />
+
+Measure a representative step at the intended prompt and response lengths. Separate model state, activation peaks, communication stalls and generation time.
+
+<table className="comparison">
+  <caption>A first approach for each parallelism constraint</caption>
+  <thead>
+    <tr><th scope="col">Constraint</th><th scope="col">First approach</th><th scope="col">Trade-off to profile</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Model fits per GPU</th><td data-label="First approach">Distributed data parallel (DDP) replicates the model and reduces gradients across ranks.</td><td data-label="Trade-off to profile">By my reasoning, a small adapter means little gradient traffic, while sharding a frozen base still adds parameter all-gathers <Cite n={90} />.</td>
+    </tr>
+    <tr>
+      <th scope="row">Optimizer state or gradients dominate</th><td data-label="First approach">ZeRO-1 partitions optimizer state. ZeRO-2 also partitions gradients.</td><td data-label="Trade-off to profile">These stages retain replicated weights. The gain can be small when only adapters train.</td>
+    </tr>
+    <tr>
+      <th scope="row">Weights exceed a device</th><td data-label="First approach">FSDP2 or ZeRO-3 shards parameters as well. FSDP2 gathers the needed module weights and reduces and scatters gradients.</td><td data-label="Trade-off to profile">Choose block boundaries, resharding and prefetch settings. Peak memory includes live gathered parameters.</td>
+    </tr>
+    <tr>
+      <th scope="row">One layer is too large</th><td data-label="First approach">Tensor parallelism divides matrix operations. Sequence parallelism can also partition selected activation work.</td><td data-label="Trade-off to profile">In my reading, frequent collectives favor fast links. Megatron’s guide <Cite n={91} /> advises a lower TP degree when communication is the bottleneck.</td>
+    </tr>
+    <tr>
+      <th scope="row">Many deep blocks</th><td data-label="First approach">Pipeline parallelism assigns stages to devices and streams microbatches.</td><td data-label="Trade-off to profile">Profile idle time and unequal work per stage, especially around vision towers.</td>
+    </tr>
+    <tr>
+      <th scope="row">Very long sequences</th><td data-label="First approach">Context parallelism divides the sequence across devices. Use memory-efficient attention and activation recomputation.</td><td data-label="Trade-off to profile">Exact full attention still has quadratic arithmetic. Check attention communication, recompute time and mask correctness. <Cite n={92} /></td>
+    </tr>
+    <tr>
+      <th scope="row">Sparse experts</th><td data-label="First approach">Expert parallelism distributes experts and dispatches tokens to their owners.</td><td data-label="Trade-off to profile">Tokens move between ranks through a dispatcher: all-to-all is the default from Megatron Core 0.21.0 <Cite n={93} />, released December 17, 2026, while 0.20.x <Cite n={94} /> defaulted to all-gather. Measure that traffic and per-rank token counts.</td>
+    </tr>
+  </tbody>
+</table>
+
+### Before adding GPUs
+
+Try a smaller microbatch, gradient accumulation, length bucketing, verified packing, activation checkpointing and fused loss. Inspect one profiler trace after warm-up and one at the longest length. Adapters still backpropagate through the frozen network: Thinking Machines <Cite n={10} /> estimate that LoRA takes slightly more than two-thirds of full fine-tuning’s FLOPs per pass, so a 99% cut in trainable parameters does not imply a comparable training-time reduction.
+
+<aside className="note">
+
+**Scale on useful throughput.** Compare target tokens per GPU-second for SFT and independently verified successful episodes per GPU-hour for online learning. Include idle time, retry cost and evaluation.
+
+</aside>
+
+<Heading n={21} />
+
+Proposed experiment for a read-only assistant that inspects CI failures and model lineage through Model Context Protocol (MCP) tools. All sizes and thresholds are starting assumptions.
+
+### Fix the task contract
+
+The assistant can list pipeline jobs, fetch a log excerpt and resolve a model version to its training run. It must cite evidence, distinguish missing data from failure, and ask for an identifier when ambiguous. The harness would enforce read-only access. Train on recorded fixtures with stable, anonymized IDs and no live credentials.
+
+Start with 4,000 reviewed training episodes, 400 development episodes and 600 locked test episodes if available. Split by project and incident family before augmentation. Include unseen tool schemas, reordered arguments, missing records, transient failures, irrelevant tools and questions requiring no call.
+
+### Run a small comparison in stages
+
+<table className="comparison">
+  <caption>Four arms of the proposed pilot</caption>
+  <thead>
+    <tr><th scope="col">Arm</th><th scope="col">What changes</th><th scope="col">Question answered</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">A</th><td data-label="What changes">Untuned Qwen3-8B with optimized tool descriptions, examples and schema validation.</td><td data-label="Question answered">How far does a strong prompt and harness get? Fix thinking mode and decoding budget.</td>
+    </tr>
+    <tr>
+      <th scope="row">B</th><td data-label="What changes">Same model and harness, BF16 LoRA SFT on attention and MLP projections.</td><td data-label="Question answered">Can mixed demonstrations beat A on task completion and held-out tools?</td>
+    </tr>
+    <tr>
+      <th scope="row">C</th><td data-label="What changes">Repeat B with three placements near 15M scalars: query/value rank 32 and all attention rank 16 (15,335,424 each), and MLP-only rank 8 or 9 (1,769,472 per rank across 36 layers: 14,155,776 or 15,925,248), since Thinking Machines <Cite n={10} /> found attention-only LoRA weaker than MLP-only. Add a quantized arm only if needed.</td><td data-label="Question answered">At similar adapter size, does placement matter? How much quality does lower precision cost?</td>
+    </tr>
+    <tr>
+      <th scope="row">D</th><td data-label="What changes">From the best supervised checkpoint, try DPO for preference errors or GRPO for verifiable failures.</td><td data-label="Question answered">Does a second stage beat the same budget spent on new, corrected demonstrations?</td>
+    </tr>
+  </tbody>
+</table>
+
+### Starting configuration for B
+
+```text
+LoRA rank 32, alpha 64, dropout 0.05, AdamW, peak LR 1e-4
+Cosine decay, 5% warmup, BF16, assistant-only loss, 1 and 2 epoch checks
+Global batch 64 examples, cutoff 4,096 only if all required turns fit
+```
+
+Adapted from the tool-calling study’s SFT settings (Laskar et al., Appendix A.2 <Cite n={7} />), which it used on 9,715 to 56,443 training examples per source, 2.4 to 14 times this pilot’s 4,000. Treat them as a starting point. At 4,000 examples this gives about 63 updates per epoch. Sweep 3e-5, 1e-4, 3e-4 and 1e-3 on development data: O’Neill et al. <Cite n={27} /> found a LoRA optimum near 1e-3 at rank 64 and alpha 32, and in my reading this adapter’s four-times-larger alpha-to-rank ratio may move the optimum lower. Inspect target tokens per step, run the finalists across seeds and keep the locked test for the final comparison.
+
+<Heading n={22} />
+
+Score the complete system under production constraints. Keep the model-only benchmark for diagnosis and use an independent environment to test task completion.
+
+<table className="comparison">
+  <caption>Measures for the agent that will ship</caption>
+  <thead>
+    <tr><th scope="col">Measure</th><th scope="col">Definition</th><th scope="col">Why it matters</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Task success</th><td data-label="Definition">Fraction reaching a valid final state <Cite n={95} /> with a correct, supported answer.</td><td data-label="Why it matters">Allow equivalent trajectories. A string match can reject a better path or miss a wrong outcome.</td>
+    </tr>
+    <tr>
+      <th scope="row">Tool correctness</th><td data-label="Definition">Selection, argument validity, unnecessary calls, omission and recovery, scored separately.</td><td data-label="Why it matters">Distinguishes schema problems from semantic errors and weak recovery behavior.</td>
+    </tr>
+    <tr>
+      <th scope="row">Reliability</th><td data-label="Definition">Report first-try success, any success in k attempts <Cite n={57} /> and all k attempts successful <Cite n={95} />.</td><td data-label="Why it matters">Retries can hide flaky behavior. Group repeated samples by underlying task.</td>
+    </tr>
+    <tr>
+      <th scope="row">Transfer</th><td data-label="Definition">Unseen projects, tool versions, schema aliases, longer inputs and later dates.</td><td data-label="Why it matters">Shows whether the model memorized one data source. Separate routine from novel workflows.</td>
+    </tr>
+    <tr>
+      <th scope="row">Retention</th><td data-label="Definition">General instruction following, unrelated reasoning, abstention and old tool families.</td><td data-label="Why it matters">Test after each stage, including quantization. Frozen base weights can still yield changed behavior. <Cite n={96} /></td>
+    </tr>
+    <tr>
+      <th scope="row">Cost</th><td data-label="Definition">GPU-seconds, generated tokens, tool charges, p50 and p95 latency, plus total cost per solved task.</td><td data-label="Why it matters">Include all attempts, failed requests and rollout overhead in the numerator.</td>
+    </tr>
+  </tbody>
+</table>
+
+### A paired comparison on 600 illustrative test cases
+
+Suppose the tuned agent fixes 60 baseline failures but breaks 24 former successes. The net lift is (60 minus 24) / 600, or **6 percentage points**. Save both discordant sets for review. Bootstrap paired differences by independent project or incident family, retaining all repeats within each cluster. Miller <Cite n={97} /> recommends paired analysis for models compared on the same questions and clustered standard errors for related questions, because correlated examples carry less evidence than their count suggests.
+
+Choose a minimum useful gain and latency budget before testing. As an example, require a point gain of at least three percentage points, a paired 95% interval above zero, no critical policy failures observed, and p95 within the existing service objective. Treat inconclusive intervals as a reason to collect independent cases.
+
+<aside className="note">
+
+**Calibrate automated judges.** Randomize answer order, hide model names, record disagreement against double-reviewed cases and audit the biggest apparent gains. Keep the final test judge independent from the training reward wherever possible.
+
+</aside>
+
+<Heading n={23} />
+
+The deployable unit contains the parent weights, update, tokenizer, processor, behavioral settings, harness and evaluation evidence. Version them together.
+
+### Choose a serving path
+
+<table className="comparison">
+  <caption>Serving paths and their release checks</caption>
+  <thead>
+    <tr><th scope="col">Artifact</th><th scope="col">Advantage</th><th scope="col">Release check</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Shared base with adapters</th><td data-label="Advantage">Switch domains without duplicating the entire base. Roll back one adapter at a time.</td><td data-label="Release check">Check vLLM support for the exact model, adapter targets, rank and expert layout. <Cite n={98} /> Load-test a realistic distribution of concurrent adapters.</td>
+    </tr>
+    <tr>
+      <th scope="row">Merged weights</th><td data-label="Advantage">Simplifies loading and can avoid adapter overhead for a single specialization.</td><td data-label="Release check">Merge using the intended parent and precision. Compare logits within tolerance and score complete generations again.</td>
+    </tr>
+    <tr>
+      <th scope="row">Quantized export</th><td data-label="Advantage">Reduces inference footprint. Throughput can rise or fall: on H100, torchao’s benchmark <Cite n={99} /> shows float8 prefill at 1.46× but int8 weight-only decode at 0.65×.</td><td data-label="Release check">Match calibration data to production. Recheck long prompts, exact identifiers, stop behavior, tool choices and latency.</td>
+    </tr>
+  </tbody>
+</table>
+
+### What to record in the model registry
+
+**Provenance.** Parent repository and immutable revision, weight checksums, tokenizer and processor, template hash, dataset snapshot, filtering code, use terms and any teacher restrictions. Public weights alone do not establish that training data, recipes or redistribution permissions are available.
+
+**Training.** Container digest, framework versions, target tensor manifest, precision, distributed layout, optimizer, random seeds, token counts and per-stage metrics. Keep optimizer, scheduler, RNG and data cursor state for restarts, not only the adapter.
+
+**Behavior.** Tool schema revision, harness version, decoding settings, evaluation fixtures, judge calibration, failure examples and deployment gates. Shadow incoming requests with side effects disabled. Canary a small traffic slice and roll back the full bundle if quality or latency deteriorates.
+
+<aside className="note">
+
+**Suggested starting stack.** Use Transformers, PEFT and TRL for the first Python baseline, or Axolotl for a configuration-driven job. Track artifacts in an experiment tracker such as MLflow <Cite n={100} /> and object storage. Serve the candidate in vLLM after compatibility testing. Add verl or NeMo RL only when independent scoring shows a remaining sequential decision problem.
+
+</aside>
+
+<Heading n={24} />
+
+Recalculated from Laskar et al.’s Table 2 <Cite n={7} />. Separating single-source training from the three-source mixture changes the interpretation: GRPO’s edge appears only when the target corpus was absent from the tuning data (+1.43 points over 36 cells), and on mixture-trained models SFT is slightly ahead (GRPO minus SFT: −0.54).
+
+<table>
+  <caption>Mean exact match by training-to-test relation, recalculated from Laskar et al.’s Table 2</caption>
+  <thead>
+    <tr><th scope="col">Training to test</th><th scope="col">Cells</th><th scope="col">LoRA SFT</th><th scope="col">GRPO</th><th scope="col">SFT then GRPO</th><th scope="col">GRPO minus SFT</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Same source</th><td>18</td><td>54.98%</td><td>52.16%</td><td>52.18%</td><td>-2.82 pp</td>
+    </tr>
+    <tr>
+      <th scope="row">Different source</th><td>36</td><td>45.88%</td><td>47.31%</td><td>44.16%</td><td>+1.43 pp</td>
+    </tr>
+    <tr>
+      <th scope="row">Three-source mix</th><td>18</td><td>52.84%</td><td>52.31%</td><td>52.18%</td><td>-0.54 pp</td>
+    </tr>
+    <tr>
+      <th scope="row">Different + mix</th><td>54</td><td>48.20%</td><td>48.98%</td><td>46.83%</td><td>+0.78 pp</td>
+    </tr>
+  </tbody>
+</table>
+
+I averaged Table 2’s rounded exact-match scores, weighting each model-size, training-source and test-source combination equally, and computed differences in percentage points (pp) before rounding. The final row combines the preceding two. Its +0.78 points is consistent with the paper’s statement that GRPO’s average improvement over SFT is under one point, though the paper does not say how it averaged.
+
+### Different source only, by Qwen3 size
+
+<table>
+  <caption>GRPO minus LoRA SFT in percentage points. Each value averages six directions of transfer between xLAM, ToolACE and Glaive at the same model size.</caption>
+  <thead>
+    <tr><th scope="col">Qwen3 size</th><th scope="col">GRPO minus SFT, percentage points</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">0.6B</th><td>+3.00</td>
+    </tr>
+    <tr>
+      <th scope="row">1.7B</th><td>+7.12</td>
+    </tr>
+    <tr>
+      <th scope="row">4B</th><td>-2.25</td>
+    </tr>
+    <tr>
+      <th scope="row">8B</th><td>+1.72</td>
+    </tr>
+    <tr>
+      <th scope="row">14B</th><td>+2.38</td>
+    </tr>
+    <tr>
+      <th scope="row">32B</th><td>-3.37</td>
+    </tr>
+  </tbody>
+</table>
+
+**Example.** At 4B, training on ToolACE and testing on xLAM gave 41.4% with GRPO versus 75.5% with SFT. In the Glaive-to-xLAM direction, GRPO achieved 79.2% versus 68.4%. The six-direction mean hides both the 34.1-point loss and the 10.8-point gain.
+
+In my reading, the per-size averages follow the direction of transfer more than model size. The negative 4B and 32B values each come from one ToolACE-to-xLAM collapse (−34.1 and −24.5 points). All six gaps of 10 points or more target xLAM. On the ToolACE and Glaive targets GRPO leads by +2.42 points on average (24 cells); on the xLAM targets it trails by 0.53 (12 cells). Size still matters within a direction: GRPO’s Glaive-to-xLAM lead falls from +25.4 and +29.3 points at 0.6B and 1.7B to +3.3 at 8B, and reverses to −1.2 at 32B.
+
+<aside className="note">
+
+**Interpretation.** The mixed arm has seen training examples from each source; the strict transfer arm has not seen the target corpus in this tuning stage. Each cell reports one score on 1,000 test examples; the paper reports neither variance nor the number of runs. From √(p(1−p)/1000), one cell’s sampling error alone is about 1.1 points at 85% exact match and 1.6 at 50%. The differences are descriptive: they do not estimate statistical significance or equalize GPU cost. Test the transfer direction that matches deployment.
+
+</aside>

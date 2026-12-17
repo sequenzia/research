@@ -4,9 +4,11 @@ import { bases, featured, formats, programs, studies } from "../lib/catalog";
 
 const deepDive = "ai-agent-software-factories";
 const codex = studies.find(study => study.slug === "codex-ecosystem")!;
-const slugs = [deepDive, codex.slug];
+const tuning = "fine-tuning-open-weight-models";
+const slugs = [deepDive, tuning, codex.slug];
 const facts: Record<string, { reviewed: string; sources: number; tables: number }> = {
   [deepDive]: { reviewed: "December 15, 2026", sources: 78, tables: 6 },
+  [tuning]: { reviewed: "December 17, 2026", sources: 100, tables: 24 },
   [codex.slug]: { reviewed: "December 16, 2026", sources: 35, tables: 3 },
 };
 const excluded = /research-old|august|deprecated|legacy|changelog|mcp-server|research_topics|\.mdx|private draft|validation notes|diagram direction|\/drafts\//i;
@@ -234,6 +236,25 @@ for (const width of [320, 390, 768, 1024, 1280, 1440]) {
   });
 }
 
+for (const width of [320, 390, 768, 1280]) {
+  test("Fine-tuning Deep Dive code, notes and figure fit at width " + width, async ({page}) => {
+    await page.setViewportSize({width, height: 800});
+    await page.goto("/studies/" + tuning);
+    await page.evaluate(() => document.fonts.ready);
+    await checkWidth(page);
+    await expect(page.locator(".prose aside.note")).toHaveCount(18);
+    const code = page.locator(".prose pre");
+    await expect(code).toHaveCount(6);
+    for (const block of await code.all()) {
+      await expect(block).toHaveAttribute("tabindex", "0");
+      expect(await block.evaluate(el => el.getBoundingClientRect().right <= document.documentElement.clientWidth)).toBe(true);
+    }
+    await expect(page.locator(".figure-art")).toHaveAttribute("aria-label", /^Choosing a first intervention/);
+    expect((await page.request.get("/art/tuning-signals")).status()).toBe(200);
+    expect((await page.request.get("/art/tuning")).status()).toBe(200);
+  });
+}
+
 for (const [width,height] of [[320,680],[390,844],[768,1024],[1024,768],[1152,780],[1280,800],[1440,960]]) {
   test("reading and artwork at width "+width,async ({page})=>{
     const errors: string[] = [];
@@ -245,7 +266,8 @@ for (const [width,height] of [[320,680],[390,844],[768,1024],[1024,768],[1152,78
     await checkWidth(page);
     const columns = await page.locator("#library .grid").evaluate(el =>
       getComputedStyle(el).gridTemplateColumns.split(" ").length);
-    expect(columns).toBe(width <= 640 ? 1 : width <= 1150 ? 2 : 4);
+    // Exactly three cards share one row on wide screens.
+    expect(columns).toBe(width <= 640 ? 1 : width <= 1150 ? 2 : studies.length === 3 ? 3 : 4);
     for (const selector of [".brand", ".account"]) {
       const lines = await page.locator(selector).evaluate(el => {
         const text = el.querySelector("span") ?? el;
@@ -296,7 +318,7 @@ for (const [width,height] of [[320,680],[390,844],[768,1024],[1024,768],[1152,78
 }
 
 test("no automated WCAG A/AA violations on reading surfaces", async ({page})=>{
-  for (const path of ["/","/studies/codex-ecosystem","/studies/"+deepDive,"/saved","/about"]) {
+  for (const path of ["/","/studies/codex-ecosystem","/studies/"+deepDive,"/studies/"+tuning,"/saved","/about"]) {
     await page.goto(path);
     const results = await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa"]).analyze();
     expect.soft(results.violations.map(v=>[path,v.id,v.nodes.map(n=>n.target)])).toEqual([]);
