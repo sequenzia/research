@@ -1,10 +1,11 @@
 import type { ComponentProps } from "react";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, ArrowUpRight, Clock3, MessageCircle } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, BookOpen, Clock3, MessageCircle } from "lucide-react";
 import { Discussion } from "@/components/discussion";
 import { Outline } from "@/components/outline";
 import { SourcePreview } from "@/components/source-preview";
+import { AccentTitle } from "@/components/cover-title";
 import { StudyMark } from "@/components/study-mark";
 import { Save } from "@/components/saved";
 import { bodies } from "@/lib/publication";
@@ -44,20 +45,26 @@ export default async function Article(props: Props) {
     </div>
   );
   return (
-    <article className="wrap study" data-art={study.art} data-format={study.format}>
+    <article className="study" data-art={study.art} data-format={study.format}>
       <div className="toolbar">
-        <Link href="/#library"><ArrowLeft size={17}/>Library</Link>
-        <Save label id={study.id} title={study.title}/>
-        <a href="#discussion"><MessageCircle size={17}/>Discussion</a>
+        <Link href="/#library"><ArrowLeft size={16}/>Library</Link>
+        <span>{study.id}</span>
       </div>
       <div className="reading-grid">
         <header className="study-title">
           <div>
-            <p className="eyebrow">
-              {deepDive && formats[study.format] + " / "}
-              {study.tags.slice(0,2).join(" / ")}
-            </p>
-            <h1>{study.title}</h1>
+            <div className="headline">
+              <p className="eyebrow">
+                <span>{formats[study.format]}</span>
+                {study.tags.slice(0,2).map(tag => <span key={tag}>{tag}</span>)}
+              </p>
+              <h1><AccentTitle title={study.title} art={study.art}/></h1>
+            </div>
+            <div className="toolbar">
+              <a href="#references"><BookOpen size={16}/>{study.sources.length} sources</a>
+              <Save label id={study.id} title={study.title}/>
+              <a href="#discussion"><MessageCircle size={17}/>Discussion</a>
+            </div>
             <div className="byline">
               <span>By <Link href="/about">Stephen Sequenzia</Link></span>
               <span className="study-meta">
@@ -65,12 +72,12 @@ export default async function Article(props: Props) {
                 <span className="duration"><Clock3 size={15}/>{study.minutes} min read</span>
               </span>
             </div>
+            <div className="question"><span className="sr">Research question </span><p>{study.question}</p></div>
           </div>
           <StudyMark art={study.art}/>
         </header>
         <Outline headings={study.outline} deepDive={deepDive}/>
         <div className="measure">
-          <div className="question"><span>Research question</span><p>{study.question}</p></div>
           <div className="finding"><span>Key finding</span><p>{study.finding}</p></div>
           {deepDive ? <SourcePreview>{text}</SourcePreview> : text}
           <section id="made" className="made" aria-labelledby="made-title">

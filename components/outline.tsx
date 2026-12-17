@@ -1,9 +1,23 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+
+// Scroll only the outline. A long list can extend well below the viewport.
+function revealSection(container: HTMLElement | null) {
+  const link = container?.querySelector('[aria-current="location"]');
+  if (!container || !link) return;
+  const bounds = container.getBoundingClientRect();
+  const item = link.getBoundingClientRect();
+  if (item.top < bounds.top) container.scrollTop += item.top - bounds.top;
+  else if (item.bottom > bounds.bottom) container.scrollTop += item.bottom - bounds.bottom;
+}
 
 export function Outline({ headings, deepDive }: { headings: string[]; deepDive: boolean }) {
   const [current, setCurrent] = useState("");
+  const desktop = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (deepDive) revealSection(desktop.current);
+  }, [current, deepDive]);
   useEffect(() => {
     const sections = document.querySelectorAll<HTMLElement>(".prose h2[id], #made, #references, #discussion");
     function locate() {
@@ -46,12 +60,14 @@ export function Outline({ headings, deepDive }: { headings: string[]; deepDive: 
   return (
     <>
       <aside className="outline-nav">
-        <nav aria-label="On this page">
+        <nav aria-label="On this page" ref={desktop}>
           <p className="eyebrow">On this page</p>
           {links}
         </nav>
       </aside>
-      <details className="mobile-outline" onKeyDown={event => {
+      <details className="mobile-outline" onToggle={event => {
+        if (deepDive && event.currentTarget.open) revealSection(event.currentTarget.querySelector("ol"));
+      }} onKeyDown={event => {
         if (event.key === "Escape" && event.currentTarget.open) {
           event.currentTarget.open = false;
           event.currentTarget.querySelector("summary")?.focus();

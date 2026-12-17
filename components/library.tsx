@@ -7,6 +7,7 @@ import {
   formats, libraryResults, pageNumbers, studies, STUDIES_PER_PAGE, type LibraryView, type Study,
 } from "@/lib/catalog";
 import { Save, useSaved } from "./saved";
+import { thumbnail } from "./cover-title";
 
 const tags = Array.from(new Set(studies.flatMap(s => s.tags)));
 const publishedFormats = Array.from(new Set(studies.map(s => s.format)));
@@ -43,7 +44,7 @@ function setView({ query, tag, format, page }: LibraryView, push = false) {
 function Card({ study }: { study: Study }) {
   return (
     <article className="card" data-art={study.art} data-format={study.format}>
-      <div className={"paper " + study.art} style={{ backgroundImage: "url(/art/" + study.art + ")" }} />
+      <div className={"paper " + study.art} style={{ backgroundImage: "url(" + thumbnail(study.art) + ")" }} />
       <Save id={study.id} title={study.title} />
       <div className="card-line">
         <span>{study.format === "deep-dive" ? formats[study.format] : study.tags[0]}</span>
