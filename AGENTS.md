@@ -1,13 +1,34 @@
 # Sequenzia Research
 
-For now, Sequenzia Research publishes studies that AI agents prepare from publicly available information. The owner decides what goes public. Keep studies readable without sign-in or JavaScript. Bookmarks stay in the reader’s browser.
+Sequenzia Research publishes the owner’s research on AI agent loops and the checks that make them trustworthy. The owner directs AI agents, builds prototypes and runs experiments, and writes for engineers and technical leads making adoption decisions. [The site plan](internal/research/RESEARCH_SITE_PLAN.md) records the agreed direction and sequence. The owner decides what goes public. Keep studies readable without sign-in or JavaScript. Bookmarks stay in the reader’s browser.
+
+## Choose the format
+
+- A **Study** answers one question from public sources. A **Deep Dive** follows a decision through public examples. Both are source reviews and report no tests of their own.
+- A **Field note** is a first-hand, informal account of something the owner built or tried. Date it and label it as informal.
+- An **Experiment** is a test whose question and pass mark are written before the run. Its code, configuration and logs are public.
+- The catalog accepts only `study` and `deep-dive` today. A new format is added with its first approved piece. Ask the owner first.
+
+## Show the basis of each claim
+
+- **Reported.** A public source says so. Cite it beside the claim and attribute results to the people who produced them.
+- **Interpreted.** The owner’s reading of the sources. Say so in the sentence.
+- **Recomputed.** Arithmetic on published data. Show the inputs and the steps.
+- **Observed.** Seen first-hand while building or using something. Keep it in a Field note.
+- **Measured.** The result of an Experiment. Link the commit, configuration and logs that produced it.
+
+Never present a proposal, a hypothetical figure or an observation as a measurement. Never imply the owner ran a test without a public artifact that shows it.
 
 ## Research a question
 
-- Work from existing public evidence only. Open the actual papers, specifications, official documentation, public code or datasets. Use sources readers can check without an account, subscription or special access. Never use private files, member discussions or unpublished work as evidence.
-- Leave original experiments, benchmarks, interviews and data collection out of scope. Attribute reported results to the people who produced them. Present suggested tests as ideas for readers. Never imply Sequenzia ran them.
-- Lead with the question and the clearest answer the sources support. Check factual claims against current primary sources and cite them beside each claim. Separate what the sources report from the agent’s interpretation. Explain disagreements, limitations and unanswered questions. If evidence is missing, narrow the claim or leave it out.
+- For a source review, work from existing public evidence only. Open the actual papers, specifications, official documentation, public code or datasets. Use sources readers can check without an account, subscription or special access. Never use private files, member discussions or unpublished work as evidence.
+- Keep original experiments, benchmarks, interviews and data collection out of a source review. Present suggested tests as ideas for readers.
+- Lead with the question and the clearest answer the evidence supports. Check factual claims against current primary sources and cite them beside each claim. Explain disagreements, limitations and unanswered questions. If evidence is missing, narrow the claim or leave it out.
+- Write new pieces in the first person as the owner, who is named on the About page. State what agents did and what the owner did.
+- Keep prototype and experiment code in its own public repository. This repository only publishes the write-up.
+- Before owner review, have agents that did not write the draft [check each material claim](SETUP.md#validate-a-draft) against its source or artifact.
 - Prepare a private draft using the [owner guide](SETUP.md). Include the public links and the date you actually checked them. Wait for owner approval before adding a study to tracked files or the publication list.
+- A video accompanies a piece and never replaces it. Script it from the approved text, label it as AI-generated and add no claim the text does not make.
 
 ## Develop and preview
 
@@ -17,10 +38,10 @@ For now, Sequenzia Research publishes studies that AI agents prepare from public
 
 ## Publish a study
 
-Set `researcher` to `"ai-agent"` for new studies. Leave the first four studies (`sr-001` through `sr-004`) unattributed with `null`. Set `reviewed` to the actual source-check date. Preserve that date during unrelated edits.
+Give each new piece `credits`: three short sentences in the owner’s voice on what agents did, what the owner did and what was checked. Draft them from the validation note and wait for the owner to approve the wording. Set `program`. List in `basis` only the kinds of claim the piece makes. Set `reviewed` to the actual source-check date. Preserve that date during unrelated edits.
 
 1. Add metadata to `lib/catalog.ts`. The catalog feeds search in `components/library.tsx` and static routes in `app/studies/[slug]/page.tsx`. Use a unique slug with lowercase letters, digits and hyphens.
-2. Put only trusted, approved MDX in `content/published/`. MDX can execute code. Import it explicitly in `lib/publication.ts` and key `bodies` by catalog ID (`sr-` plus at least three digits). **Never change or reuse IDs.** They preserve bookmarks and threads across title and slug changes.
+2. Put only trusted, approved MDX in `content/published/`. MDX can execute code. Import it explicitly in `lib/publication.ts` and key `bodies` by catalog ID (`sr-` plus at least three digits). **Never change or reuse IDs.** They preserve bookmarks and threads across title and slug changes. When a piece is removed, add its ID to `retiredIds` in the catalog.
 3. Match `<Heading n={1} />` and `<Cite n={1} />` to the one-based `outline` and `sources` lists. Cite every listed source in the text. Place `<Diagram />` once. The `caption` also labels the image for screen readers. The `art` field selects an SVG registered in `lib/plates.ts` and served by `app/art/[name]/route.ts`.
 4. The homepage uses `featured.title` directly from the catalog. If changing the feature, check the headline wrap, save button and matching desktop and phone artwork in `app/globals.css`. Keep the featured study in the hero and include it once in the library alongside every other published study. Both save buttons share the same study ID.
 5. Keep `tests/reading.spec.ts` aligned with the catalog. Expect one card per published study in catalog order across the library pages. Apply search and topic filters before pagination. Clearing filters restores the first page. Adjust page size with `STUDIES_PER_PAGE` in `lib/catalog.ts` and verify the boundaries in `tests/library.test.mjs`. Check review dates, source links and published slugs.

@@ -164,17 +164,45 @@ function factoryFlow() {
     path("M220 323h31m-6 -5 6 5 -6 5",1.7,dashed) + label(331,329,"Roll back",16);
 }
 
-export const drawings = ["map", "compact", "workflow", "chat", "bridge", "codex", "factory", "factory-flow"] as const;
+// The article diagram puts each route's loop in the column where it runs.
+function codexRoutes() {
+  const text = (x:number,y:number,s:string,size=14,anchor="middle") =>
+    `<text x="${x}" y="${y}" font-family="sans-serif" font-size="${size}" font-weight="600" text-anchor="${anchor}" fill="currentColor" stroke="none">${s}</text>`;
+  const [application, service, environment] = [72, 210, 348];
+  const pill = (x:number,y:number,s:string,width:number,style: "loop" | "optional" | "plain") => {
+    const icon = x - (width + 18) / 2 + 6;
+    return `<rect x="${x-60}" y="${y-14}" width="120" height="28" rx="14" stroke-width="1.5" fill="${style === "loop" ? "#d5e2ff" : white}" ${style === "optional" ? dashed : ""}/>` +
+      (style === "plain" ? text(x,y+5,s) :
+        path(`M${icon+6} ${y}A6 6 0 1 1 ${icon} ${y-6}m-3.5 -3.5 3.5 3.5 -3.5 3.5`,1.8,'stroke-linecap="round"') +
+        text(icon+12,y+5,s,14,"start"));
+  };
+  const routes: [string, string][] = [
+    ["Agents API", pill(service,0,"Codex loop",79,"loop") + path("M272 0h13m-5 -5 5 5 -5 5",1.7) + pill(environment,0,"Commands",0,"plain")],
+    ["Agents SDK", pill(application,0,"Loop",35,"loop")],
+    ["Responses API", pill(application,0,"Loop",35,"loop") + pill(service,0,"Optional",57,"optional")],
+    ["Scripted Codex", pill(environment,0,"Codex loop",79,"loop")],
+  ];
+  return path("M141 10V320M279 10V320",1,dashed + ' opacity=".45"') +
+    ["Your application","OpenAI’s service","Environment"].map((s,i) => text([application,service,environment][i],24,s)).join("") +
+    routes.map(([name,marks],i) => {
+      const y = 40 + i*72;
+      return text(8,y+15,name,15,"start") +
+        `<rect x="6" y="${y+24}" width="408" height="38" rx="8" fill="white" stroke-opacity=".4"/>` +
+        group(`translate(0 ${y+43})`,marks);
+    }).join("");
+}
+
+export const drawings = ["map", "compact", "workflow", "chat", "bridge", "codex", "codex-routes", "factory", "factory-flow"] as const;
 export type Drawing = typeof drawings[number];
 
 export function illustration(name: Drawing) {
-  const color = {map:"#204ce0",compact:"#204ce0",codex:"#204ce0",workflow:"#693cc1",chat:"#007b70",bridge:"#ae551e",factory:"#006589","factory-flow":"#075678"}[name];
+  const color = {map:"#204ce0",compact:"#204ce0",codex:"#204ce0","codex-routes":"#204ce0",workflow:"#693cc1",chat:"#007b70",bridge:"#ae551e",factory:"#006589","factory-flow":"#075678"}[name];
   const hero = name === "map" || name === "compact";
-  const art = name === "factory-flow" ? factoryFlow() : hero ? mapPlate(name === "compact") :
+  const art = name === "factory-flow" ? factoryFlow() : name === "codex-routes" ? codexRoutes() : hero ? mapPlate(name === "compact") :
     group("translate(210 10)",group("translate(0 -6) scale(.75 .46)",guideLines(),'opacity=".38"') +
       (name === "workflow" ? orchestration() : name === "chat" ? chat() :
         name === "bridge" ? bridge() : name === "factory" ? factory() : group("translate(0 -4) scale(.42)",stack())));
-  const size = name === "compact" ? "635 474" : hero ? "695 474" : name === "factory-flow" ? "420 355" : "420 210";
+  const size = name === "compact" ? "635 474" : hero ? "695 474" : name === "factory-flow" ? "420 355" : name === "codex-routes" ? "420 326" : "420 210";
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size}" color="${color}" stroke="currentColor" fill="none" stroke-linejoin="round">
     <defs>
       <pattern id="hatch" width="3" height="3" patternUnits="userSpaceOnUse">

@@ -6,7 +6,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "Sequenzia Research", template: "%s · Sequenzia Research" },
-  description: "Explore studies on AI, developer tools and interface design. AI agents research new studies using publicly available sources.",
+  description: "How AI agents do real work and which checks make the result trustworthy. Studies researched with AI agents and checked against public sources.",
 };
 
 export default function Layout({ children }: { children: React.ReactNode }) {

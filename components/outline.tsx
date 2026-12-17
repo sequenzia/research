@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 export function Outline({ headings, deepDive }: { headings: string[]; deepDive: boolean }) {
   const [current, setCurrent] = useState("");
   useEffect(() => {
-    const sections = document.querySelectorAll<HTMLElement>(".prose h2[id], #references, #discussion");
+    const sections = document.querySelectorAll<HTMLElement>(".prose h2[id], #made, #references, #discussion");
     function locate() {
       let active = "";
       for (const section of sections) {
@@ -28,6 +28,7 @@ export function Outline({ headings, deepDive }: { headings: string[]; deepDive: 
 
   const sections = [
     ...headings.map((title, i) => ({ id: "section-" + (i + 1), title })),
+    { id: "made", title: "About this piece" },
     { id: "references", title: "Public sources" },
     { id: "discussion", title: "Discussion" },
   ];

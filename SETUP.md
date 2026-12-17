@@ -6,9 +6,9 @@ Give the agent a focused question. You can reuse this prompt.
 
 > What does the public evidence tell us about **[question]**?
 >
-> Write a short study in Markdown for the owner to review. Use only material anyone can open without paying or signing in. Read the primary sources yourself. Prefer papers, specifications, official documentation and public repositories. Skip private material, original experiments and new data collection.
+> Write a short study in Markdown for the owner to review. Write in the first person as the owner. Use only material anyone can open without paying or signing in. Read the primary sources yourself. Prefer papers, specifications, official documentation and public repositories. Skip private material, original experiments and new data collection. Never say the owner ran or tested anything.
 >
-> Open with the question and a concise answer. Link each factual claim to the source that supports it. Attribute any reported measurements to the original authors. Explain what you infer, where sources disagree and what they leave unanswered. Label any suggested test as a proposal.
+> Open with the question and a concise answer, labelled as the key finding. Link each factual claim to the source that supports it. Attribute any reported measurements to the original authors. Explain what you infer, where sources disagree and what they leave unanswered. Show the steps of any calculation on published figures. Label any suggested test as a proposal.
 >
 > Include a title, a one-sentence summary, section headings, a diagram idea with a caption, and a list of source titles and URLs with the date you checked them. Save the draft in the ignored `drafts/` directory or outside the checkout. Stop before publication.
 
@@ -18,15 +18,41 @@ For a longer report, ask for a **Deep Dive** in the same brief. Start with a dec
 
 Use short section titles for the numbered outline. The site numbers top-level sections, so omit numbers from the titles. Use subheadings for details. For a comparison, keep the table narrow enough for a phone. When converting approved Markdown to MDX, use a native `<table>` with a caption and scoped header cells. The MDX setup does not parse pipe tables.
 
+## Validate a draft
+
+Every draft gets an independent check before owner review. Give it to agents that did not write it and ask them to look for claims the evidence cannot carry. Include the question, summary, key finding and caption, which readers see first. If any of them changes after the check, check it again. For a long report, split the claims by subject so each agent can open every source in its part.
+
+1. Check each material claim against the cited passage, including any version or date limits. Trace a public example back to its original records.
+2. Replace aggregators, rankings, mirrors, paywalled statements and secondary summaries with a public primary source. If none exists, remove the claim.
+3. Narrow any conclusion that is broader than its evidence. Look for ratings without a scoring method, comparisons the sources never made and a single figure standing in for a trend.
+4. For a Field note or an Experiment, check each result against the linked commit, configuration and logs.
+5. Save a private note beside the draft in `drafts/`. List what was checked, each change that affects the conclusion, each replaced source and anything left unresolved. Propose the three `credits` sentences for the catalog from that record.
+
+The check covers material claims and the sources behind them. It does not certify every sentence. The owner still reads the sources in the review below.
+
+## Field notes and Experiments
+
+Keep prototype and experiment code in its own public repository. This repository only publishes the write-up. The catalog accepts `study` and `deep-dive` today. Add the new format to the catalog before publishing the first Field note or Experiment.
+
+A **Field note** records what you built or tried, what happened and what you would change. Date it, link the repository and commit, and label it as informal. Describe what you saw. Leave general conclusions to an Experiment or a source review.
+
+An **Experiment** needs a protocol before the run. Commit it to the experiment’s repository so readers can see that it came first.
+
+- The question and the comparison that answers it.
+- What stays fixed, what changes and what you will measure.
+- The pass mark, and what would stop the run early.
+
+Afterwards, publish the code, configuration and logs. Report every run with its cost, including failed and abandoned ones. Keep the result separate from your reading of it. State what agents did and what you did.
+
 ## Review and publish a study
 
 This is a public repository. Only grant write and deployment access to the owner. Keep unpublished work in the ignored root `drafts/` directory or outside this checkout. Never put drafts under `public/`, import them into the app or include them in a public pull request. Git ignores do not protect files already tracked.
 
-1. Open each link signed out. Check that the cited passage supports the claim, including any version or date limits. Check the agent’s interpretation, image rights and attribution. Set `reviewed` to the date the sources were checked. The owner approves the study before it goes into any tracked file.
+1. Start from the validation note. Open each link signed out. Check that the cited passage supports the claim, including any version or date limits. Check the agent’s interpretation, image rights and attribution. Set `reviewed` to the date the sources were checked. The owner approves the study before it goes into any tracked file.
 2. Convert the approved text to trusted MDX in `content/published/`. MDX can run code, so inspect any markup before importing it. Use an existing study as a template. The numbers in `<Heading n={1} />` and `<Cite n={1} />` refer to the outline and reference lists, starting at one. Place `<Diagram />` at the figure position.
-3. Add the metadata to [the catalog](lib/catalog.ts). Set `format` to `"study"` or `"deep-dive"`. Both use the same study URLs, bookmark IDs and publication process. The library and Saved show the format selector once both formats are published. Set `researcher` to `"ai-agent"` for new studies. Only `sr-001` through `sr-004` have `null` because their authorship is unspecified. Choose a permanent, unique ID such as `sr-005`. Keep it when changing the title or URL so bookmarks and discussion remain attached. Never recycle an ID.
+3. Add the metadata to [the catalog](lib/catalog.ts). Set `format` to `"study"` or `"deep-dive"`. Both use the same study URLs, bookmark IDs and publication process. The library and Saved show the format selector once both formats are published. Set `program`. List in `basis` only the kinds of claim the piece makes. Write `credits` as three short sentences in your own voice: what agents did, what you did and what was checked. The study page shows all three under “About this piece”. Only `sr-001` through `sr-004` have `null` because no record was kept. Choose a permanent, unique ID such as `sr-005`. Keep it when changing the title or URL so bookmarks and discussion remain attached. Never recycle an ID.
 4. Explicitly import the MDX in [the publication list](lib/publication.ts). Add custom art in [the drawing module](lib/plates.ts).
-5. Review the local build and the Git file list before publishing. The app generates only listed study URLs. The library searches the catalog, including the question, finding, tags, headings and source names. Files in a public commit are public even if the site never displays them.
+5. Review the local build and the Git file list before publishing. The app generates only listed study URLs. The library searches the catalog, including the program, question, finding, tags, headings and source names. Files in a public commit are public even if the site never displays them.
 
 ## Enable private discussions
 

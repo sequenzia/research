@@ -81,7 +81,7 @@ test("member can reply, edit their reply, switch articles and sign out", async (
   await page.locator("textarea").fill("Revised reply");
   await page.getByText("Save changes").click();
   await expect(page.getByText("Revised reply")).toBeVisible();
-  await page.goto(home.replace("codex-ecosystem","chatkit"));
+  await page.goto(home.replace("codex-ecosystem","ai-agent-software-factories"));
   await expect(page.locator("#discussion")).toContainText("Start the discussion");
   await page.getByRole("button",{name:"Account"}).click();
   await page.getByText("Sign out").click();

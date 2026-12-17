@@ -7,7 +7,7 @@ import { SourcePreview } from "@/components/source-preview";
 import { StudyMark } from "@/components/study-mark";
 import { Save } from "@/components/saved";
 import { bodies } from "@/lib/publication";
-import { formats, studies } from "@/lib/catalog";
+import { bases, formats, programs, studies } from "@/lib/catalog";
 
 export const dynamicParams = false;
 export const generateStaticParams = () => studies.map(({ slug }) => ({ slug }));
@@ -56,7 +56,7 @@ export default async function Article(props: Props) {
             </p>
             <h1>{study.title}</h1>
             <div className="byline">
-              {study.researcher === "ai-agent" && <Link href="/about#method">Research by AI agents</Link>}
+              <span>By <Link href="/about">Stephen Sequenzia</Link></span>
               <span className="study-meta">
                 <span>Sources checked {study.reviewed}</span>
                 <span className="duration"><Clock3 size={15}/>{study.minutes} min read</span>
@@ -70,6 +70,20 @@ export default async function Article(props: Props) {
           <div className="question"><span>Research question</span><p>{study.question}</p></div>
           <div className="finding"><span>Key finding</span><p>{study.finding}</p></div>
           {deepDive ? <SourcePreview>{text}</SourcePreview> : text}
+          <section id="made" className="made" aria-labelledby="made-title">
+            <h2 id="made-title">About this piece</h2>
+            <dl>
+              <dt>AI agents</dt><dd>{study.credits.agents}</dd>
+              <dt>My part</dt><dd>{study.credits.owner}</dd>
+              <dt>Checks</dt><dd>{study.credits.checked}</dd>
+              <dt>Basis</dt>
+              <dd>
+                {study.basis.map(basis => bases[basis]).join(", ")}. A review of public sources that reports no tests of my own.{" "}
+                <Link href="/about#basis">What the terms mean</Link>
+              </dd>
+              <dt>Program</dt><dd>{programs[study.program]}</dd>
+            </dl>
+          </section>
           <section id="references" className="references">
             <h2>Public sources</h2>
             {deepDive && <p>{study.sources.length} sources checked {study.reviewed}. Prices, plans and repository contents can change.</p>}

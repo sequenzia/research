@@ -5,15 +5,29 @@ type Source = [label: string, url: string];
 export const formats = { study: "Study", "deep-dive": "Deep Dive" } as const;
 type Format = keyof typeof formats;
 
+export const programs = {
+  "software-factories": "Software factories",
+  "agent-platforms": "Agent platforms",
+} as const;
+
+// Studies and Deep Dives review public sources, so no entry can claim a first-hand basis.
+export const bases = { reported: "Reported", interpreted: "Interpreted", recomputed: "Recomputed" } as const;
+type Basis = keyof typeof bases;
+
+// What the agents did, what the owner did and what was checked, in the owner's voice.
+type Credits = { agents: string; owner: string; checked: string };
+
 export type Study = {
   id: string;
   slug: string;
   format: Format;
-  art: Exclude<Drawing, "map" | "compact" | "factory-flow">;
+  program: keyof typeof programs;
+  art: Exclude<Drawing, "map" | "compact" | "codex-routes" | "factory-flow">;
   title: string;
   summary: string;
   tags: string[];
-  researcher: "ai-agent" | null; // The first four studies have no recorded credit.
+  credits: Credits;
+  basis: [Basis, ...Basis[]];
   reviewed: string;
   minutes: number;
   question: string;
@@ -23,19 +37,22 @@ export type Study = {
   sources: [Source, ...Source[]];
 };
 
-const runtimes: Source = ["OpenAI — Comparing agent runtimes", "https://developers.openai.com/api/docs/guides/agents"];
-const sdk: Source = ["OpenAI — Codex SDK", "https://learn.chatgpt.com/docs/codex-sdk"];
-const recovery: Source = ["OpenAI — Agents API beta errors and recovery", "https://developers.openai.com/api/docs/guides/agents-api/errors"];
-const managed: Source = ["OpenAI — Agents API beta", "https://developers.openai.com/api/docs/guides/agents-api/overview"];
+// Retired IDs stay reserved. A browser may still hold a bookmark under one, and a thread may still use it.
+export const retiredIds = ["sr-002", "sr-003", "sr-004"];
 
 // Explicit publication list. IDs belong to discussions and bookmarks and never change with a slug.
 export const studies: Study[] = [
   {
-    id: "sr-005", slug: "ai-agent-software-factories", format: "deep-dive", art: "factory",
+    id: "sr-005", slug: "ai-agent-software-factories", format: "deep-dive", program: "software-factories", art: "factory",
     title: "AI Agent Software Factories",
     summary: "Follow a feature across three branches. See where agents need independent checks, compare tools and work out the cost of a delivered change.",
     tags: ["AI agents", "Architecture"],
-    researcher: "ai-agent",
+    credits: {
+      agents: "AI agents gathered the public sources and wrote the draft.",
+      owner: "I chose the question, directed the research and approved the published text.",
+      checked: "Three agents independently checked the material claims on outcome studies, open-source projects and paid services against primary sources. A separate pass traced the Vercel request through its issue and three pull requests. The check covered material claims, not every sentence.",
+    },
+    basis: ["reported", "interpreted"],
     reviewed: "December 15, 2026", minutes: 25,
     question: "How far should a team let coding agents take a change from ticket to release?",
     finding: "Start with recurring work the team can check independently. Let the agent choose how to implement it. Keep approval, release and rollback under explicit control. Expand when more requests reach users without overloading reviewers or increasing failures.",
@@ -133,74 +150,72 @@ export const studies: Study[] = [
     ],
   },
   {
-    id: "sr-002", slug: "custom-agents", format: "study", art: "workflow",
-    title: "Designing custom agents with Codex",
-    summary: "How to split a multi-step workflow between application code and an agent that can act on its own.",
-    tags: ["AI agents", "Architecture", "Codex"],
-    researcher: null,
-    reviewed: "December 15, 2026", minutes: 2,
-    question: "Which decisions should a custom agent make, and which should stay in the application?",
-    finding: "Let the agent work within a step. Keep the rules for advancing, retrying and approving work in application code, even when a service runs the agent.",
-    outline: ["A bounded assignment", "Who runs the loop?", "Test the handoff"],
-    caption: "An application distributes work to separate steps. Each step returns a result that the application can check before deciding what happens next.",
-    sources: [
-      runtimes, ["OpenAI — Agents SDK", "https://developers.openai.com/api/docs/guides/agents/sdk"], sdk,
-      recovery, ["OpenAI — Events and items", "https://developers.openai.com/api/docs/guides/agents-api/sessions/events"],
+    id: "sr-001", slug: "codex-ecosystem", format: "deep-dive", program: "agent-platforms", art: "codex",
+    title: "Mapping the Codex ecosystem",
+    summary: "I use one public example and OpenAI’s documentation to work out where the agent loop runs on each route, which routes run Codex and which responsibilities stay with your application.",
+    tags: ["Codex", "Architecture", "AI agents"],
+    credits: {
+      agents: "AI agents read OpenAI’s documentation and example code and wrote the draft.",
+      owner: "I chose the question and the scope, directed the research and approved the published text.",
+      checked: "Three agents that did not write the draft checked its claims against the cited pages and found four errors that changed the conclusion. After the corrections, two more agents rechecked the revised text, and a sixth checked the question, summary, key finding and caption, which led me to narrow two of them. The check covered material claims, not every sentence.",
+    },
+    basis: ["reported", "interpreted"],
+    reviewed: "December 16, 2026", minutes: 18,
+    question: "When you build on Codex, who runs the agent loop, and what does your application still have to own?",
+    finding: "Decide where the loop runs first. Of the three runtimes OpenAI compares, its guide names Codex for the Agents API alone. On each of them, I count four jobs that stay with your application: checking what already happened before a retry, choosing how actions are reviewed, limiting what the agent can reach and knowing who the user is. For the built-in shell and file-editing tools I found no documented way for a person to approve an action inside an Agents API turn, so put that decision in a function tool that is the agent’s only way to act, or in a step your own code runs.",
+    outline: [
+      "One issue, three owners",
+      "Many surfaces",
+      "Who runs the loop?",
+      "Driving Codex from code",
+      "State and recovery",
+      "Approvals and limits",
+      "Tools and reach",
+      "The chat surface",
+      "Choosing a starting point",
     ],
-  },
-  {
-    id: "sr-003", slug: "chatkit", format: "study", art: "chat",
-    title: "Where ChatKit ends and your app begins",
-    summary: "A closer look at what happens between sending a message and seeing an agent’s reply.",
-    tags: ["Interfaces", "AI agents"],
-    researcher: null,
-    reviewed: "December 15, 2026", minutes: 2,
-    question: "What does an application still need to own when it embeds a complete chat interface?",
-    finding: "ChatKit renders the conversation. Your server checks access, stores the thread and connects it to the agent.",
-    outline: ["Follow one message", "Designing an action", "A two-reader test"],
-    caption: "Two sides of a conversation. The visible chat sits in front of an endpoint that manages identity, agent calls and conversation history.",
+    caption: "Where the agent loop runs on each route. With the Agents API it runs in OpenAI’s service, and commands run in an environment you choose. With the Agents SDK it runs in your application. With the Responses API it runs in your application, with optional hosted orchestration. When a script drives Codex, I read the loop as running in the environment where that Codex process runs, such as your machine or a CI job.",
     sources: [
+      ["OpenAI Cookbook — Turn a new GitHub issue into an investigation, Agents API example with code", "https://github.com/openai/openai-cookbook/tree/6dc6324fb9ed780b32b787f23fad336e9f1eff15/examples/agents_api/apps/github_issues"],
+      ["OpenAI — Agents, compare runtime options", "https://developers.openai.com/api/docs/guides/agents"],
+      ["OpenAI — Agents API overview", "https://developers.openai.com/api/docs/guides/agents-api/overview"],
+      ["OpenAI — Agents API architecture", "https://developers.openai.com/api/docs/guides/agents-api/architecture"],
+      ["OpenAI — Agents API, self-hosted sandboxes", "https://developers.openai.com/api/docs/guides/agents-api/environments/self-hosted"],
+      ["OpenAI — Agents API, OpenAI-hosted sandboxes", "https://developers.openai.com/api/docs/guides/agents-api/environments/openai-hosted"],
+      ["OpenAI — Agents SDK", "https://developers.openai.com/api/docs/guides/agents/sdk"],
+      ["OpenAI — Agents SDK, running agents", "https://developers.openai.com/api/docs/guides/agents/running-agents"],
+      ["OpenAI — Migrate to the Responses API", "https://developers.openai.com/api/docs/guides/migrate-to-responses"],
+      ["OpenAI, ChatGPT Learn — Codex SDK", "https://learn.chatgpt.com/docs/codex-sdk"],
+      ["OpenAI, ChatGPT Learn — Codex App Server", "https://learn.chatgpt.com/docs/app-server"],
+      ["OpenAI, ChatGPT Learn — Codex non-interactive mode", "https://learn.chatgpt.com/docs/non-interactive-mode"],
+      ["OpenAI, ChatGPT Learn — Codex GitHub Action", "https://learn.chatgpt.com/docs/github-action"],
+      ["OpenAI, ChatGPT Learn — Codex open source", "https://learn.chatgpt.com/docs/open-source"],
+      ["OpenAI — Agents API, events and items", "https://developers.openai.com/api/docs/guides/agents-api/sessions/events"],
+      ["OpenAI — Agents API, errors and recovery", "https://developers.openai.com/api/docs/guides/agents-api/errors"],
+      ["OpenAI — Agents API, manage sessions", "https://developers.openai.com/api/docs/guides/agents-api/sessions/manage"],
+      ["OpenAI — Agents API, functions", "https://developers.openai.com/api/docs/guides/agents-api/tools/functions"],
+      ["OpenAI — Agents API, automatic review", "https://developers.openai.com/api/docs/guides/agents-api/sessions/approvals"],
+      ["OpenAI — Agents SDK, guardrails and human review", "https://developers.openai.com/api/docs/guides/agents/guardrails-approvals"],
+      ["OpenAI — Agents SDK, results and state", "https://developers.openai.com/api/docs/guides/agents/results"],
+      ["OpenAI, ChatGPT Learn — Codex agent approvals and security", "https://learn.chatgpt.com/docs/agent-approvals-security"],
+      ["OpenAI, ChatGPT Learn — Codex sandbox", "https://learn.chatgpt.com/docs/sandboxing"],
+      ["OpenAI, ChatGPT Learn — Model Context Protocol in ChatGPT and Codex", "https://learn.chatgpt.com/docs/extend/mcp"],
+      ["OpenAI — Agents API, MCP connections", "https://developers.openai.com/api/docs/guides/agents-api/tools/mcp"],
       ["OpenAI — ChatKit", "https://developers.openai.com/api/docs/guides/chatkit"],
       ["OpenAI — Run ChatKit on your own server", "https://developers.openai.com/api/docs/guides/custom-chatkit"],
-    ],
-  },
-  {
-    id: "sr-004", slug: "agent-interfaces", format: "study", art: "bridge",
-    title: "One interface, many agents",
-    summary: "What changes when a desktop app needs to speak to both a coding agent and a general-purpose assistant?",
-    tags: ["Protocols", "Interfaces"],
-    researcher: null,
-    reviewed: "December 15, 2026", minutes: 2,
-    question: "Can the same desktop interface support different kinds of agents without losing important behavior?",
-    finding: "Start with the events that must survive a change of agent. A shared chat view is useful only if the integration also preserves requests for permission, cancellation and the outcome of each action.",
-    outline: ["The missing event", "Two protocols", "What to prototype"],
-    caption: "An adapter sits between two contracts. Check which events can pass in each direction before committing to a shared interface.",
-    sources: [
-      ["AG-UI — Protocol overview", "https://docs.ag-ui.com/introduction"],
-      ["Agent Client Protocol — TypeScript library", "https://agentclientprotocol.com/libraries/typescript"],
-      ["Agent Client Protocol — Tool calls and permissions", "https://agentclientprotocol.com/protocol/v1/tool-calls"],
-      ["Agent Client Protocol — Prompt turn and cancellation", "https://agentclientprotocol.com/protocol/v1/prompt-turn"],
-    ],
-  },
-  {
-    id: "sr-001", slug: "codex-ecosystem", format: "study", art: "codex",
-    title: "Mapping the Codex ecosystem",
-    summary: "A guide to the interfaces, runtimes, and tools behind Codex, and how they fit together.",
-    tags: ["Codex", "Architecture", "AI agents"],
-    researcher: null,
-    reviewed: "December 15, 2026", minutes: 3,
-    question: "When you build with Codex, which parts run inside your application and which can you hand off?",
-    finding: "Decide who runs the agent loop first. OpenAI can manage the Codex harness through the Agents API beta, your app can run an agent through the Agents SDK, or you can build directly on model responses.",
-    outline: ["Inside the harness", "Three runtime choices", "Connecting to Codex", "Connecting a tool"],
-    caption: "A conceptual view of Codex. An interface submits the task, the harness coordinates tools and turns, and model access supplies the next response. Hosting can change without changing the interface.",
-    sources: [
-      managed, runtimes, sdk,
-      ["OpenAI — Model Context Protocol", "https://learn.chatgpt.com/docs/extend/mcp"], recovery,
+      ["OpenAI — Actions in ChatKit", "https://developers.openai.com/api/docs/guides/chatkit-actions"],
+      ["OpenAI — Migrate from Agent Builder", "https://developers.openai.com/api/docs/guides/agent-builder/migrate-from-agent-builder"],
+      ["OpenAI, ChatGPT Learn — Codex Cloud", "https://learn.chatgpt.com/docs/cloud"],
+      ["OpenAI — Agents SDK, orchestration and handoffs", "https://developers.openai.com/api/docs/guides/agents/orchestration"],
+      ["OpenAI — Agents API, run and continue sessions", "https://developers.openai.com/api/docs/guides/agents-api/sessions"],
+      ["OpenAI — API reference, create agent session input events", "https://developers.openai.com/api/reference/resources/beta/subresources/agents/subresources/sessions/subresources/events/methods/create"],
+      ["OpenAI Cookbook — Build an SRE agent for incident response, Agents API example", "https://developers.openai.com/cookbook/examples/agents_api/apps/sev_bot/readme"],
+      ["OpenAI — Agents API, computer use", "https://developers.openai.com/api/docs/guides/agents-api/tools/computer-use"],
     ],
   },
 ];
 
-export const featured = studies.find(study => study.id === "sr-001")!;
+export const featured = studies.find(study => study.id === "sr-005")!;
 
 export const STUDIES_PER_PAGE = 8;
 
@@ -218,7 +233,7 @@ export function libraryResults(
     if (tag && !s.tags.includes(tag)) return false;
     if (!words.length) return true;
     const text = [
-      formats[s.format], s.title, s.summary, s.question, s.finding, ...s.tags, ...s.outline,
+      formats[s.format], programs[s.program], s.title, s.summary, s.question, s.finding, ...s.tags, ...s.outline,
       ...s.sources.map(([name]) => name),
     ].join(" ").toLowerCase();
     return words.every(word => text.includes(word));
