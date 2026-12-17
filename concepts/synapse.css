@@ -1,0 +1,240 @@
+/* Use the main site’s type, reading layout, navigation and publication formats. */
+.synapse {
+  min-height:100dvh;
+  background:var(--base);
+  color:var(--ink);
+  --rule:1px solid var(--line);
+  --btn:var(--base);
+  --gutter:max(5.5vw, (100vw - 1360px) / 2);
+  --base:#080910;--ink:#f7f7fe;--blue:#c3adff;--text:#c0bfd0;--muted:#a5a6bb;
+  --line:#ffffff21;--wash:#242037;--panel:#13141e;color-scheme:dark;
+}
+.synapse .wrap:not(.about,.study) {width:calc(100% - 2 * var(--gutter))}
+.synapse .bar {height:82px;gap:40px}
+.synapse .bar .brand {font-size:24px;font-weight:725;gap:12px}
+.synapse .brand > span > span {font-weight:400}
+.synapse .desktop-links {gap:36px}
+.synapse .desktop-links a {font-size:15px}
+.synapse .outline {border:var(--rule);background:transparent;border-radius:88px}
+.synapse .primary {background:var(--blue);color:var(--btn);border-radius:60px;font-weight:600;gap:24px;min-height:50px;padding-inline:24px}
+.synapse .primary:hover {background:var(--ink);color:var(--btn)}
+.synapse .save.labeled {font-weight:500;gap:9px}
+.synapse .actions {gap:28px;margin-top:32px}
+.synapse .save[aria-pressed=true],.synapse a:hover {color:var(--blue)}
+.synapse [hidden] {display:none}
+.synapse .cover::before {content:none}
+.synapse .stage {display:flex;align-items:center;position:relative}
+.synapse .cover-copy {position:relative;z-index:1;pointer-events:none}
+.synapse .cover-copy > * {pointer-events:auto}
+.synapse .cover-info,.synapse .cover-info > * {display:flex;align-items:center;gap:9px}
+.synapse .cover-info {gap:18px;color:var(--text);font-size:14px}
+.synapse .cover-info p,.synapse .card-line span:first-child {
+  font:500 12px/1.4 var(--mono);letter-spacing:.095em;text-transform:uppercase;color:var(--blue);
+}
+.synapse .cover h1 {letter-spacing:-.063em;line-height:1.01;margin:26px 0 23px}
+.synapse .cover em {font-style:normal}
+.synapse .deck {font-size:clamp(17px,1.35vw,20px);line-height:1.52;max-width:25em}
+.synapse .library {padding-block:42px 90px}
+.synapse .library-top h2 {font-weight:545;letter-spacing:-.055em;font-size:clamp(32px,2.8vw,44px)}
+.synapse .hint {margin:12px 0 0;color:var(--muted);font-size:15px}
+.synapse footer {gap:12px 24px;flex-wrap:wrap}
+.synapse footer a:first-child {margin-right:auto}
+.synapse .studio-toggle {min-height:36px}
+.synapse .search {height:44px;background:var(--panel);border:var(--rule);border-radius:99px}
+.synapse .search:focus-within {box-shadow:0 0 0 2px var(--blue)}
+.synapse .search kbd {background:var(--base)}
+.synapse .filters {gap:8px;margin:24px 0 28px;border:0}
+.synapse .filters :is(button,select) {border:var(--rule);border-radius:32px;padding-inline:17px;min-height:36px;margin-bottom:0}
+.synapse .filters select {background:var(--base);padding-inline:13px 8px}
+.synapse .filters :is(button,select):hover,.synapse .outline:hover {border-color:var(--blue)}
+.synapse .card .paper {
+  border:var(--rule);background-color:#0d0e18;background-size:contain;background-position:center;
+  border-radius:12px;transition:filter .3s;
+}
+.synapse .card:is([data-art=factory],[data-art=codex]) .paper {background-image:var(--image)!important}
+.synapse .card .paper::after {display:none}
+.synapse .card:has(a:hover) .paper {filter:brightness(1.2)}
+.synapse .card .save {color:white;background:#06071199;backdrop-filter:blur(16px);border:1px solid #ffffff3d;border-radius:50%}
+.synapse .card .save:is(:hover,[aria-pressed=true]) {color:var(--btn);background:var(--blue)}
+.synapse .card h3 {letter-spacing:-.045em;font-weight:550;line-height:1.15}
+.synapse .card p {color:var(--muted)}
+.synapse .study {--accent:var(--blue);--tint:var(--wash)}
+.synapse .study .figure-art {background-color:#eaf1fc}
+.synapse .eyebrow,.synapse .study .eyebrow,.synapse .question span,.synapse .finding span {color:var(--blue)}
+.synapse .finding,.synapse .empty,.synapse #menu,.synapse .skip:focus,.synapse dialog,
+.synapse .study .mobile-outline,.synapse .study .mobile-outline ol,
+.synapse .study .mobile-outline:has(summary span),.synapse .study .mobile-outline:has(summary span) ol {background:var(--panel);color:var(--ink)}
+.synapse .study .mobile-outline {padding-inline:10px}
+.synapse .finding p,.synapse .prose p:not(.eyebrow),.synapse .prose li {color:var(--text)}
+.synapse .references li:target {outline:1px solid var(--blue)}
+.synapse .pagination [aria-current],.synapse .pagination [aria-current]:hover {color:var(--btn)}
+.synapse #menu a[aria-current] {background:var(--wash)}
+.synapse ::selection {color:white;background:#4843b5}
+
+.synapse [data-art=factory] {--image:url("/covers/synapse/factory.webp")}
+.synapse [data-art=codex] {--image:url("/covers/synapse/codex.webp")}
+
+.synapse :is(.study,.cover) {--glow:#b695ff;--light:#77eaff}
+.synapse :is(.study,.cover)[data-art=factory] {--glow:#ff997c;--light:#ffe591}
+.synapse .site-head {background:#090910}
+.synapse .bar .brand svg {color:#ba9eff;filter:drop-shadow(0 0 12px #9355ff5c)}
+.synapse .desktop-links [aria-current]::after {box-shadow:0 -2px 14px 1px #c3adff99}
+.synapse .cover {
+  background:
+    radial-gradient(ellipse 30% 70% at 70% 45%,#2c1c5680,transparent),
+    radial-gradient(ellipse 54% 65% at 82% 92%,#1023536b,transparent),
+    linear-gradient(115deg,#090910 20%,#0d0c1d 72%,#0c0c17);
+  border-bottom:var(--rule);
+}
+.synapse .stage {min-height:clamp(515px,39.5vw,610px)}
+.synapse .cover-copy {width:55%;padding-block:28px 105px}
+.synapse .cover:not([data-art=codex]) {
+  --blue:var(--glow);
+  background:radial-gradient(ellipse 42% 80% at 76% 51%,color-mix(in srgb,var(--glow) 15%,transparent),transparent),
+    linear-gradient(110deg,#0a0a13 20%,#0c0d1c);
+}
+.synapse .cover h1 {font-size:clamp(46px,5.78vw,89px);font-weight:520}
+.synapse .cover h1 em {
+  background:linear-gradient(110deg,#89e4ff,#c5b3ff 50%,#eda6ff);background-clip:text;color:transparent;
+}
+.synapse .cover:not([data-art=codex]) h1 em {background-image:linear-gradient(110deg,var(--light),var(--glow))}
+@media (min-width:741px) {
+  .synapse .cover[data-art=factory] h1 {max-width:8.6em;font-size:min(5.4vw,83px)}
+  .synapse .cover:not([data-art=codex]) canvas {transform:scale(.85)}
+}
+.synapse .cover-info p::before {
+  content:"";width:7px;height:7px;background:currentColor;border-radius:50%;box-shadow:0 0 10px 2px #a684ffab;
+}
+.synapse .cover-info span {white-space:nowrap;border-left:1px solid #ffffff40;padding-left:18px;line-height:1}
+.synapse .cover .primary {box-shadow:0 4px 34px #986aff26}
+@media (prefers-reduced-motion:no-preference) {
+  .synapse .cover :is(h1,.deck) {animation:reveal .32s ease-out}
+}
+.synapse .orbit {
+  position:absolute;width:58%;height:100%;top:0;right:-4%;isolation:isolate;
+  background:50% 50% / cover no-repeat;
+}
+.synapse .orbit canvas {width:100%;height:100%;display:block;opacity:0;mask-image:radial-gradient(ellipse closest-side,black 89%,transparent 106%)}
+.synapse .cover[data-art=codex] .orbit:not(:has(canvas[style])) {background-image:url("/covers/synapse/loop.webp");background-size:contain}
+.synapse .cover:not([data-art=codex]) canvas:not([style]) {
+  opacity:1;background:var(--image) center/contain no-repeat;
+  mask-image:radial-gradient(ellipse 51% 36%,black 74%,transparent);
+}
+.synapse .orbit::before,.synapse .orbit::after {
+  content:"";position:absolute;z-index:-1;pointer-events:none;inset:22% -3%;
+  border:1px solid #9681ff4a;border-radius:50%;transform:rotate(-26deg);
+}
+.synapse .orbit::after {transform:rotate(18deg);inset:12% 6%;border-color:#96e8ff38;border-style:dashed}
+.synapse .pin {position:absolute;z-index:1}
+.synapse .pin-0 {left:15%;top:18%}
+.synapse .pin-1 {right:4%;top:45%}
+.synapse .pin-2 {left:26%;bottom:11%}
+.synapse .pin button,.synapse .motion {
+  color:#e1dffa;border:1px solid #d0c3ff47;font:500 11px var(--mono);
+  padding:8px 12px;background:#0b0b1ac7;backdrop-filter:blur(12px);border-radius:99px;
+}
+.synapse .pin svg {background:var(--blue);color:#121321;border-radius:99px}
+.synapse .pin button:hover,.synapse .pin [aria-expanded=true] {background:var(--blue);color:var(--base)}
+.synapse .pin button[aria-expanded=true] svg {transform:rotate(45deg);background:var(--base);color:white}
+.synapse .pin p {color:var(--ink);position:absolute;top:calc(100% + 6px);padding:12px 14px;
+  width:200px;font-size:14px;border-radius:10px;background:#1d1b32;border:var(--rule)}
+.synapse .pin-1 p {right:0}
+.synapse .pin button {min-height:34px}
+.synapse .pin-2 p {bottom:calc(100% + 6px);top:auto}
+.synapse .pin:has([aria-expanded=true]) {z-index:3}
+.synapse .motion {position:absolute;right:7%;bottom:6%;padding:10px}
+.synapse .motion[aria-label^=Play] svg:first-child,.synapse .motion[aria-label^=Pause] svg:last-child {display:none}
+.synapse .filters [aria-pressed=true],.synapse .filters [aria-pressed=true]:hover {background:#29213f;color:#d1bcff;border-color:#795bad}
+
+/* Cover navigation lives on the text side, clear of the particle controls. */
+.synapse .reel {position:absolute;left:0;bottom:36px;display:flex;align-items:center;gap:12px;font:500 13px var(--mono)}
+.synapse .reel div {display:flex;align-items:center;gap:4px}
+.synapse .reel div button {height:40px;width:56px}
+.synapse .reel div button::after {content:"";width:100%;height:2px;background:#ffffff66}
+.synapse .reel div button:is(:hover,[aria-pressed=true])::after {background:var(--blue);height:3px}
+.synapse .reel span+div+span {color:#c8c8c8;margin-right:14px}
+.synapse .reel>button {width:44px;height:44px;border-radius:50%;border:1px solid #ffffff52;background:#080c1099}
+.synapse .reel>button:hover {background:var(--ink);color:var(--base)}
+
+@keyframes reveal {from{opacity:.6}to{opacity:1}}
+
+@media (max-width:1150px) {
+  .synapse {--gutter:5vw}
+  .synapse .grid {column-gap:19px}
+  .synapse .bar {gap:27px}
+  .synapse .desktop-links {gap:26px}
+  .synapse .cover h1 {margin:23px 0 20px}
+  .synapse .actions {margin-top:25px}
+  .synapse .stage {min-height:480px}
+  .synapse .cover-copy {padding-block:30px 99px}
+  .synapse .orbit {height:96%;top:2%}
+  .synapse .reel {bottom:26px}
+}
+@media (max-width:960px) {
+  .synapse .bar {height:70px;gap:20px}
+  .synapse .desktop-links {gap:20px}
+  .synapse .desktop-links a {font-size:14px}
+  .synapse .bar .brand {font-size:21px;gap:9px}
+  .synapse .filters {gap:6px}
+  .synapse .filters button {padding-inline:10px}
+  .synapse .deck {max-width:92%;font-size:16px}
+  .synapse .actions {gap:20px}
+  .synapse .primary {min-height:45px;padding-inline:20px;gap:16px}
+  .synapse .cover-copy {width:54%}
+  .synapse .cover h1 {font-size:5.75vw}
+  .synapse .stage {min-height:450px}
+  .synapse .orbit {height:39vw;top:50%;transform:translateY(-50%)}
+  .synapse .pin {transform:scale(.93)}
+  .synapse .pin-0 {top:7%}
+  .synapse .pin-1 {right:1%}
+  .synapse .pin-2 {bottom:6%}
+}
+@media (max-width:740px) {
+  .synapse .bar {height:64px;gap:11px}
+  .synapse .bar .brand {font-size:clamp(16px,5vw,21px);gap:7px;margin-right:auto}
+  .synapse .account {padding-inline:12px}
+  .synapse .stage {display:flex;flex-direction:column;min-height:0;max-width:515px}
+  .synapse .cover-copy {width:100%;padding-block:28px 0}
+  .synapse .cover-info {gap:13px;font-size:13px}
+  .synapse .cover-info p {font-size:11px}
+  .synapse .cover h1 {font-size:min(10.8vw,60px);margin:18px 0 15px}
+  .synapse .deck {font-size:16px;max-width:26em}
+  .synapse .actions {margin-top:21px;gap:22px}
+  .synapse .library {padding-block:30px 65px}
+  .synapse .library-top {gap:17px}
+  .synapse .library-top :is(h1,h2) {font-size:31px}
+  .synapse .filters {display:flex;margin:16px 0 22px;gap:6px}
+  .synapse .filters button {flex:auto;min-height:38px;padding:0 8px;font-size:13px}
+  .synapse .filters select {min-height:42px;padding-inline:11px}
+  .synapse .grid {row-gap:34px}
+  .synapse .card .save {width:39px;height:39px}
+  .synapse .orbit {position:relative;transform:none;inset:auto;width:106%;height:auto}
+  /* Let the artwork take up spare room so the swipe controls stay put. */
+  .synapse .stage {min-height:clamp(620px,310px + 90vw,778px)}
+  .synapse .cover .orbit {flex:1 0 192px;margin:10px 0}
+  .synapse .orbit canvas {position:absolute;inset:0}
+  .synapse .pin-0 {left:4%;top:15%}
+  .synapse .pin-1 {right:3%}
+  .synapse .pin-2 {left:14%}
+  .synapse .motion {bottom:3%;right:3%}
+  .synapse .reel {position:relative;bottom:auto;width:100%;gap:10px;margin-block:6px 20px}
+  .synapse .reel div {flex:1}
+  .synapse .reel div button {flex:1;width:auto}
+  .synapse .reel span+div+span {margin-right:6px}
+}
+@media (max-width:365px) {
+  .synapse .bar {gap:7px}
+  .synapse .account {padding-inline:7px}
+  .synapse .bar .brand {gap:5px}
+  .synapse .cover-info {gap:8px}
+  .synapse .cover-info span {padding-left:9px;font-size:12px}
+  .synapse .filters button {font-size:12px;padding-inline:6px}
+  .synapse .cover-info p {font-size:10px}
+  .synapse .deck {font-size:15px}
+  .synapse .actions {gap:16px}
+}
+@media (scripting:none) {
+  .synapse .pin,.synapse .reel,.synapse .studio-toggle {display:none}
+  .synapse .stage {min-height:0}
+  .synapse .cover-copy {padding-block:48px}
+}

@@ -1,0 +1,160 @@
+/* Local review controls, kept visually separate from the publication. */
+.studio-controls {
+  --blue:white;color:#dddfe7;background:#191a1e;border-bottom:1px solid #ffffff21;
+  font:500 13px var(--sans);
+}
+.studio-bar {display:grid;grid-template-columns:1fr auto 1fr;gap:12px;padding:8px 18px;align-items:center}
+.studio-bar .studio-toggle {justify-self:start}
+.studio-bar .mix {justify-self:end}
+.studio-controls button {
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  color:#c9cad2;padding-inline:13px;min-height:36px;border-radius:7px;
+}
+.studio-controls [role=group] {display:flex;align-items:center;gap:4px}
+.studio-controls [role=group] button {text-transform:capitalize}
+.studio-controls button:hover,.studio-controls [aria-expanded=true] {background:#33353d;color:white}
+.studio-controls button[aria-pressed=true],.studio-controls button[aria-pressed=true]:hover {
+  background:#f2f3f7;color:#111219;
+}
+.studio-controls button[aria-pressed=true] i {box-shadow:0 0 0 1px #0002}
+.studio-controls i {width:16px;height:16px;border-radius:50%;display:inline-block;flex:none}
+[data-swatch=spectrum] {background:linear-gradient(135deg,#31efff,#8366ff 51%,#ff73ea)}
+[data-swatch=lagoon] {background:linear-gradient(135deg,#a1ffc7,#08e3bb 48%,#005dff)}
+[data-swatch=ember] {background:linear-gradient(135deg,#ffdf84,#ff7b33 52%,#f72770)}
+[data-swatch=pearl] {background:linear-gradient(135deg,#fff,#b5caff 43%,#6744fe 73%,#ed81e0)}
+#studio-mix:not([hidden]) {
+  display:flex;align-items:center;justify-content:center;gap:14px 32px;flex-wrap:wrap;
+  padding:10px 14px 12px;background:#121316;border-top:1px solid #ffffff18;
+}
+#studio-mix strong {font:500 11px var(--mono);color:#b3b5c0;letter-spacing:.06em;text-transform:uppercase;margin-right:6px}
+#studio-mix button {padding-inline:10px;font-size:12px}
+#studio-mix button[aria-pressed=true] {color:white;background:#393b44}
+.studio-controls .cube-options {
+  justify-content:center;background:#121316;padding:7px 6px;
+  border-top:1px solid #ffffff18;
+}
+.cube-options strong {font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.07em;color:#bdc0ce;margin-right:10px}
+.studio-controls .cube-options button {font-size:13px;min-height:34px}
+.studio-controls .cube-options button[aria-pressed=true] {background:#3c3e49;color:#fff}
+@media (max-width:620px) {
+  .cube-options strong {display:none}
+  .studio-controls .cube-options button {padding-inline:6px;font-size:12px;gap:5px}
+}
+@media (max-width:520px) {
+  .studio-controls .cube-options button {flex:1;flex-direction:column;gap:3px;padding:4px 0;min-height:42px;font-size:11px}
+}
+@media (max-width:860px) {
+  .studio-bar {padding-inline:8px;gap:3px}
+  .studio-bar > button {padding:0;width:34px}
+  .studio-bar > button span {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  #studio-mix:not([hidden]) {gap:6px}
+}
+@media (max-width:540px) {
+  .studio-bar {padding:5px 4px;grid-template-columns:auto 1fr auto}
+  .studio-controls [role=group] {gap:1px;justify-content:space-evenly}
+  .studio-controls .presets button,#studio-mix button {font-size:12px;gap:5px;padding-inline:5px}
+  .studio-controls i {width:12px;height:12px}
+  .studio-bar > button {width:28px}
+  #studio-mix:not([hidden]) {padding:6px 5px}
+  #studio-mix [role=group] {width:100%}
+  #studio-mix strong {display:none}
+}
+@media(max-width:365px) {
+  .studio-controls .presets button,#studio-mix button {font-size:11px;padding-inline:4px;gap:3px}
+  .studio-controls i {width:10px;height:10px}
+  #studio-mix svg {width:12px}
+}
+
+/* The palette extends into the library, article and reading tools. */
+.studio[data-palette=lagoon] .synapse {
+  --base:#031416;--panel:#0e2529;--ink:#effffa;--text:#bad6d4;--muted:#96b9bb;
+  --line:#94ffdf30;--wash:#103536;--blue:#59f5cd;--second:#81ddff;--haze:#005c64;
+}
+.studio[data-palette=ember] .synapse {
+  --base:#150b0e;--panel:#27151a;--ink:#fff6ec;--text:#e1c9c3;--muted:#bb9fa0;
+  --line:#ffc3a438;--wash:#431e1b;--blue:#ff9966;--second:#ffcc66;--haze:#842537;
+}
+.studio[data-palette=pearl] .synapse {
+  --base:#f8faff;--panel:#fff;--ink:#121530;--text:#384160;--muted:#505b7f;--btn:white;
+  --line:#3f4e802e;--wash:#e7eaff;--blue:#4934d8;--second:#1656ce;--haze:#bdc1ff;color-scheme:light;
+}
+.studio:not([data-palette=spectrum]) .synapse {
+  .site-head {background:var(--base)}
+  .brand svg {color:var(--blue);filter:drop-shadow(0 0 10px color-mix(in srgb,var(--blue) 24%,transparent))}
+  .desktop-links [aria-current]::after,.cover-info p::before {
+    box-shadow:0 0 12px color-mix(in srgb,var(--blue) 62%,transparent);
+  }
+  :is(.cover,.study) {
+    --glow:var(--blue);--light:var(--second);
+  }
+  .cover,.cover:not([data-art=codex]),.study-hero {
+    --blue:inherit;
+    background:radial-gradient(ellipse 39% 84% at 74% 42%,color-mix(in srgb,var(--haze) 48%,transparent),transparent),
+      linear-gradient(115deg,var(--base) 20%,color-mix(in srgb,var(--base) 86%,var(--haze)));
+  }
+  .cover h1 em,.cover:not([data-art=codex]) h1 em,.study-hero h1 em {
+    background-image:linear-gradient(112deg,var(--second),var(--blue) 88%);
+  }
+  .hero-strip {background:var(--panel)}
+  .cover-info span {border-color:var(--line)}
+  .cover .primary {box-shadow:0 4px 30px color-mix(in srgb,var(--blue) 12%,transparent)}
+  .filters button[aria-pressed=true],.filters button[aria-pressed=true]:hover {
+    border-color:color-mix(in srgb,var(--blue) 55%,var(--base));color:var(--blue);background:var(--wash);
+  }
+  .orbit::before {border-color:color-mix(in srgb,var(--blue) 26%,transparent)}
+  .orbit::after {border-color:color-mix(in srgb,var(--second) 25%,transparent)}
+  .pin button,.motion,.pin p {
+    color:var(--ink);border-color:color-mix(in srgb,var(--blue) 34%,transparent);
+    background:color-mix(in srgb,var(--panel) 88%,transparent);
+  }
+  .pin button:is(:hover,[aria-expanded=true]) {background:var(--blue);color:var(--base)}
+  .pin button svg {color:var(--base)}
+  .pin button[aria-expanded=true] svg {color:var(--blue)}
+  .reel span {color:var(--text)}
+  .reel>button {background:var(--panel);border:1px solid color-mix(in srgb,var(--text) 40%,transparent)}
+  .reel>button:hover {background:var(--blue);color:var(--base)}
+  .reel div button:not(:hover,[aria-pressed=true])::after {background:color-mix(in srgb,var(--muted) 60%,transparent)}
+  .card .paper {background-color:color-mix(in srgb,var(--panel) 86%,var(--haze))}
+}
+.studio[data-palette=pearl] .synapse .cover h1 em {background-image:linear-gradient(120deg,#104eca,#6e24da 70%,#963cae)}
+.studio[data-palette=pearl] .synapse .card .save {background:#ffffffdf;color:var(--ink);border-color:var(--line)}
+.studio[data-palette=pearl] .synapse .card .save[aria-pressed=true] {background:var(--blue);color:white}
+.studio[data-form=cubes] .orbit::before,.studio[data-form=cubes] .orbit::after {display:none}
+.studio[data-form=cubes] :is(.cover,.study-hero)::before {
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(30deg,currentColor 0 .65px,transparent 1px 35px),
+    repeating-linear-gradient(-30deg,currentColor 0 .65px,transparent 1px 35px);
+  mask-image:radial-gradient(ellipse 40% 95% at 75% 50%,black,transparent);opacity:.12;
+}
+.studio:not([data-form=particles]) .synapse .cover canvas {transform:none;mask-image:none}
+.studio:not([data-form=particles]) .synapse .study-hero canvas {mask-image:none}
+.studio[data-form=liquid] .synapse .orbit::after {display:none}
+.studio[data-form=liquid] .synapse .orbit::before {
+  inset:82% 21% 0;border:none;
+  background:radial-gradient(ellipse,color-mix(in srgb,var(--ink) 20%,transparent),transparent 65%);
+  filter:blur(10px);transform:none;
+}
+
+/* Each sheet contains the loop, the factory and the Codex article. */
+.studio {--frame:0%;--sheet-size:auto 300%}
+.studio [data-art=factory] {--frame:50%}
+.studio [data-art=codex] {--frame:100%}
+.studio .cover[data-art=codex] {--frame:0%}
+.studio .synapse .card .paper {
+  background-image:var(--sheet)!important;background-size:var(--sheet-size);background-position:center var(--frame);
+}
+.studio .synapse :is(.cover[data-art],.study-hero) .orbit:not(:has(canvas[style])) {
+  background-image:none;mask-image:none;
+}
+.studio .synapse :is(.cover[data-art],.study-hero) .orbit canvas:not([style]) {
+  opacity:1;mask-image:none;
+  background:var(--sheet) center var(--frame) / var(--sheet-size) no-repeat;
+}
+@media(max-width:740px){
+  .studio[data-form=cubes] :is(.cover,.study-hero)::before {
+    mask-image:radial-gradient(ellipse 67% 32% at 50% 68%,black,transparent);
+  }
+  .studio[data-form=cubes] .study-hero::before {
+    mask-image:radial-gradient(ellipse 67% 32% at 50% 24%,black,transparent);
+  }
+}
