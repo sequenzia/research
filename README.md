@@ -9,7 +9,7 @@ Sequenzia Research is where Stephen Sequenzia publishes research on AI agents: h
 - **Field note.** A first-hand, informal account of something built or tried.
 - **Experiment.** A test whose question and pass mark are written before the run, with public code, configuration and logs.
 
-The library holds Studies and Deep Dives today. Field notes and Experiments begin with the software factory prototype in [the site plan](internal/research/RESEARCH_SITE_PLAN.md), which also records the agreed direction and sequence.
+The library holds Studies and Deep Dives today. Experiments begin with the fine-tuning Experiment in [the site plan](internal/research/RESEARCH_SITE_PLAN.md), which also records the agreed direction and sequence. Field notes begin with the first note.
 
 ## How a piece gets published
 
