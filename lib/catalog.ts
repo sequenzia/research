@@ -157,12 +157,12 @@ export const studies: Study[] = [
     credits: {
       agents: "AI agents read OpenAI’s documentation and example code and wrote the draft.",
       owner: "I chose the question and the scope, directed the research and approved the published text.",
-      checked: "Three agents that did not write the draft checked its claims against the cited pages and found four errors that changed the conclusion. After the corrections, two more agents rechecked the revised text. The check covered material claims, not every sentence.",
+      checked: "Three agents that did not write the draft checked its claims against the cited pages and found four errors that changed the conclusion. After the corrections, two more agents rechecked the revised text, and a sixth checked the question, summary, key finding and caption, which led me to narrow two of them. The check covered material claims, not every sentence.",
     },
     basis: ["reported", "interpreted"],
     reviewed: "December 16, 2026", minutes: 18,
     question: "When you build on Codex, who runs the agent loop, and what does your application still have to own?",
-    finding: "Decide where the loop runs first. Of the three runtimes OpenAI compares, its guide names Codex for the Agents API alone. I count four jobs that stay with your application on every route: checking what already happened before a retry, deciding who may approve an action, limiting what the agent can reach and knowing who the user is. For the built-in shell and file-editing tools I found no documented way for a person to approve an action inside an Agents API turn, so put that decision in a function tool that is the agent’s only way to act, or in a step your own code runs.",
+    finding: "Decide where the loop runs first. Of the three runtimes OpenAI compares, its guide names Codex for the Agents API alone. On each of them, I count four jobs that stay with your application: checking what already happened before a retry, choosing how actions are reviewed, limiting what the agent can reach and knowing who the user is. For the built-in shell and file-editing tools I found no documented way for a person to approve an action inside an Agents API turn, so put that decision in a function tool that is the agent’s only way to act, or in a step your own code runs.",
     outline: [
       "One issue, three owners",
       "Many surfaces",
@@ -174,7 +174,7 @@ export const studies: Study[] = [
       "The chat surface",
       "Choosing a starting point",
     ],
-    caption: "Where the agent loop runs on each route. With the Agents API it runs in OpenAI’s service, and commands run in an environment you choose. With the Agents SDK it runs in your application. With the Responses API it runs in your application, with optional hosted orchestration. A script that drives Codex runs the loop wherever Codex runs.",
+    caption: "Where the agent loop runs on each route. With the Agents API it runs in OpenAI’s service, and commands run in an environment you choose. With the Agents SDK it runs in your application. With the Responses API it runs in your application, with optional hosted orchestration. When a script drives Codex, I read the loop as running in the environment where that Codex process runs, such as your machine or a CI job.",
     sources: [
       ["OpenAI Cookbook — Turn a new GitHub issue into an investigation, Agents API example with code", "https://github.com/openai/openai-cookbook/tree/6dc6324fb9ed780b32b787f23fad336e9f1eff15/examples/agents_api/apps/github_issues"],
       ["OpenAI — Agents, compare runtime options", "https://developers.openai.com/api/docs/guides/agents"],

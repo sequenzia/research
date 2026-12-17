@@ -8,7 +8,7 @@ Give the agent a focused question. You can reuse this prompt.
 >
 > Write a short study in Markdown for the owner to review. Write in the first person as the owner. Use only material anyone can open without paying or signing in. Read the primary sources yourself. Prefer papers, specifications, official documentation and public repositories. Skip private material, original experiments and new data collection. Never say the owner ran or tested anything.
 >
-> Open with the question and a concise answer. Link each factual claim to the source that supports it. Attribute any reported measurements to the original authors. Explain what you infer, where sources disagree and what they leave unanswered. Show the steps of any calculation on published figures. Label any suggested test as a proposal.
+> Open with the question and a concise answer, labelled as the key finding. Link each factual claim to the source that supports it. Attribute any reported measurements to the original authors. Explain what you infer, where sources disagree and what they leave unanswered. Show the steps of any calculation on published figures. Label any suggested test as a proposal.
 >
 > Include a title, a one-sentence summary, section headings, a diagram idea with a caption, and a list of source titles and URLs with the date you checked them. Save the draft in the ignored `drafts/` directory or outside the checkout. Stop before publication.
 
@@ -20,7 +20,7 @@ Use short section titles for the numbered outline. The site numbers top-level se
 
 ## Validate a draft
 
-Every draft gets an independent check before owner review. Give it to agents that did not write it and ask them to look for claims the evidence cannot carry. For a long report, split the claims by subject so each agent can open every source in its part.
+Every draft gets an independent check before owner review. Give it to agents that did not write it and ask them to look for claims the evidence cannot carry. Include the question, summary, key finding and caption, which readers see first. If any of them changes after the check, check it again. For a long report, split the claims by subject so each agent can open every source in its part.
 
 1. Check each material claim against the cited passage, including any version or date limits. Trace a public example back to its original records.
 2. Replace aggregators, rankings, mirrors, paywalled statements and secondary summaries with a public primary source. If none exists, remove the claim.
