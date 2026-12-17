@@ -2,10 +2,11 @@ import type { ComponentType } from "react";
 import type { MDXProps } from "mdx/types";
 import Codex from "@/content/published/codex-ecosystem.mdx";
 import Factories from "@/content/published/ai-agent-software-factories.mdx";
+import FineTuning from "@/content/published/fine-tuning-open-weight-models.mdx";
 import { retiredIds, studies } from "./catalog";
 
 export const bodies: Record<string, ComponentType<MDXProps>> = {
-  "sr-001": Codex, "sr-005": Factories,
+  "sr-001": Codex, "sr-005": Factories, "sr-006": FineTuning,
 };
 
 const ids = new Set(studies.map(s => s.id));

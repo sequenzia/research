@@ -192,17 +192,59 @@ function codexRoutes() {
     }).join("");
 }
 
-export const drawings = ["map", "compact", "workflow", "chat", "bridge", "codex", "codex-routes", "factory", "factory-flow"] as const;
+// A frozen stack of weights and the small update trained above it.
+function tuning() {
+  const layer = (y: number, top: boolean) => sheet(0, y, 40, 9, top ? shade : white,
+    top ? repeat(5, i => path(`M${-24 + i * 12} -30V30`, 1.3)) : rect(-32,-32,64,64,hatch));
+  const update = sheet(0, 46, 20, 7, white, rect(-14,-4,28,8,ink) + rect(-4,-14,8,28,ink));
+  return layer(128,false) + layer(117,false) + layer(106,true) +
+    path("M0 71V106",1.8,dashed) + dot(0,106,3.5,white) + update;
+}
+
+// The article diagram reads each failure across to its first intervention and evidence.
+// A rule separates the fixes that leave the weights unchanged from those that train.
+function tuningSignals() {
+  const text = (x:number,y:number,s:string,size:number,weight=600,anchor="start",extra="") =>
+    `<text x="${x}" y="${y}" font-family="sans-serif" font-size="${size}" font-weight="${weight}" text-anchor="${anchor}" fill="currentColor" stroke="none" ${extra}>${s}</text>`;
+  const rows = [
+    ["Needs a new release", "or a live record", "Retrieve evidence", "or call an API", "Improves when the", "right record is given"],
+    ["Knows the answer,", "emits invalid JSON", "Constrained", "decoding", "Parse failures apart", "from wrong values"],
+    ["Has the facts, repeats", "a procedural error", "SFT on corrected", "trajectories", "Experts can", "demonstrate it"],
+    ["Two valid answers,", "one more useful", "DPO on", "preference pairs", "Reviewers agree on", "the better response"],
+    ["Many paths lead to", "a testable outcome", "RLVR with", "verifiable rewards", "A cheap test scores", "fresh attempts"],
+    ["An expensive teacher", "solves the task", "Distill into a", "smaller model", "The teacher leads", "on target cases"],
+    ["Specialized language", "defeats examples", "CPT, then", "task SFT", "A large permitted", "corpus exists"],
+  ];
+  const row = ([f1,f2,i1,i2,e1,e2]: string[], index: number) => {
+    const y = index < 2 ? 42 + index * 50 : 76 + index * 50, trains = index > 1;
+    return `<rect x="6" y="${y}" width="408" height="44" rx="8" fill="white" stroke-opacity=".4"/>` +
+      text(14,y+19,f1,11.5) + text(14,y+34,f2,11.5) + path(`M150 ${y+22}h6m-4 -4 4 4 -4 4`,1.5) +
+      `<rect x="158" y="${y+5}" width="118" height="34" rx="8" stroke-width="1.3" fill="${trains ? "#d7edcf" : white}" ${trains ? "" : dashed}/>` +
+      text(217,y+19,i1,11.5,600,"middle") + text(217,y+33,i2,11.5,600,"middle") +
+      text(285,y+19,e1,11,450) + text(285,y+34,e2,11,450);
+  };
+  return text(14,16,"Observed failure",11,500,"start",'fill-opacity=".75"') +
+    text(217,16,"First intervention",11,500,"middle",'fill-opacity=".75"') +
+    text(285,16,"Evidence",11,500,"start",'fill-opacity=".75"') +
+    text(14,34,"Leave the weights unchanged",11,650) +
+    path("M6 150H414",1.2,dashed) + text(14,168,"Train the model",11,650) +
+    rows.map(row).join("");
+}
+
+export const drawings = ["map", "compact", "workflow", "chat", "bridge", "codex", "codex-routes", "factory", "factory-flow", "tuning", "tuning-signals"] as const;
 export type Drawing = typeof drawings[number];
 
 export function illustration(name: Drawing) {
-  const color = {map:"#204ce0",compact:"#204ce0",codex:"#204ce0","codex-routes":"#204ce0",workflow:"#693cc1",chat:"#007b70",bridge:"#ae551e",factory:"#006589","factory-flow":"#075678"}[name];
+  const color = {map:"#204ce0",compact:"#204ce0",codex:"#204ce0","codex-routes":"#204ce0",workflow:"#693cc1",chat:"#007b70",bridge:"#ae551e",factory:"#006589","factory-flow":"#075678",tuning:"#2f6d23","tuning-signals":"#2a6320"}[name];
   const hero = name === "map" || name === "compact";
-  const art = name === "factory-flow" ? factoryFlow() : name === "codex-routes" ? codexRoutes() : hero ? mapPlate(name === "compact") :
+  const art = name === "factory-flow" ? factoryFlow() : name === "codex-routes" ? codexRoutes() : name === "tuning-signals" ? tuningSignals() :
+    hero ? mapPlate(name === "compact") :
     group("translate(210 10)",group("translate(0 -6) scale(.75 .46)",guideLines(),'opacity=".38"') +
       (name === "workflow" ? orchestration() : name === "chat" ? chat() :
-        name === "bridge" ? bridge() : name === "factory" ? factory() : group("translate(0 -4) scale(.42)",stack())));
-  const size = name === "compact" ? "635 474" : hero ? "695 474" : name === "factory-flow" ? "420 355" : name === "codex-routes" ? "420 326" : "420 210";
+        name === "bridge" ? bridge() : name === "factory" ? factory() : name === "tuning" ? tuning() :
+          group("translate(0 -4) scale(.42)",stack())));
+  const size = name === "compact" ? "635 474" : hero ? "695 474" : name === "factory-flow" ? "420 355" :
+    name === "codex-routes" ? "420 326" : name === "tuning-signals" ? "420 428" : "420 210";
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size}" color="${color}" stroke="currentColor" fill="none" stroke-linejoin="round">
     <defs>
       <pattern id="hatch" width="3" height="3" patternUnits="userSpaceOnUse">

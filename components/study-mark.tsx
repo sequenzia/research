@@ -34,6 +34,12 @@ export function StudyMark({ art }: Pick<Study, "art">) {
     bridge: (
       <path d="M-36 -15H33L17 -31 M36 15H-33L-17 31" strokeWidth="6"/>
     ),
+    tuning: (
+      <>
+        {[-30,-15,0,15,30].map(x => <path key={x} d={`M${x} -36V36`} strokeWidth="2.5"/>)}
+        <rect x="-42" y="-8" width="84" height="16" fill="currentColor"/>
+      </>
+    ),
   };
   return (
     <svg className="study-mark" viewBox="0 0 280 190" fill="none" stroke="currentColor" strokeLinejoin="round" aria-hidden="true">

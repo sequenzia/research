@@ -125,6 +125,7 @@ svg.lucide {flex:none;stroke-width:1.8}
 [data-art="bridge"] {--tint:#fff0e5;--accent:#a94712}
 [data-art="codex"] {--tint:#eaf1ff;--accent:#1748cf}
 [data-art="factory"] {--tint:#e3f5fa;--accent:#006080}
+[data-art="tuning"] {--tint:#e8f5e3;--accent:#2b6420}
 .paper {background-color:var(--tint)}
 .save:not(.labeled) {position:absolute;right:12px;top:12px;z-index:2;height:36px;width:36px;border-radius:7px;background:#fffffff5;border:1px solid #13214318}
 .save[aria-pressed=true] {color:var(--blue)}
@@ -213,6 +214,9 @@ footer a:first-child {font-weight:600;color:var(--ink)}
 .prose figcaption strong {font:500 13px var(--mono);color:var(--accent);margin-right:8px}
 .prose code {font:500 .84em var(--mono);background:var(--wash);padding:.08em .28em;border-radius:4px;overflow-wrap:anywhere}
 .prose sup {font:500 13px var(--mono);line-height:1}
+.prose pre {margin:24px 0;padding:16px 18px;overflow-x:auto;background:var(--wash);border-radius:8px;font:500 14px/1.65 var(--mono);color:var(--ink)}
+.prose pre code {font:inherit;background:none;padding:0;overflow-wrap:normal}
+.prose .note {margin:28px 0;padding:2px 22px;background:color-mix(in srgb,var(--tint) 55%,white);border-left:3px solid var(--accent);border-radius:0 8px 8px 0}
 .prose sup a,.references a {color:var(--blue)}
 .prose sup a:hover,.references a:hover {text-decoration:underline}
 /* Match the section numbers in long reports to the two outlines. */
@@ -247,7 +251,8 @@ figure {margin:36px -10% 32px}
 .figure-art {aspect-ratio:2.4/1}
 .figure-art.codex {aspect-ratio:1.55;background-image:url("/art/codex-routes")}
 .figure-art.factory {aspect-ratio:1.55;background-image:url("/art/factory-flow")}
-.figure-art:is(.codex,.factory)::after {display:none}
+.figure-art.tuning {aspect-ratio:1.2;background-image:url("/art/tuning-signals")}
+.figure-art:is(.codex,.factory,.tuning)::after {display:none}
 [data-format="deep-dive"] :is(figure,figcaption) {margin-inline:0}
 figcaption {margin:13px 8.35% 0;font-size:14px;color:var(--muted);line-height:1.6}
 .made {margin-top:44px;padding-top:32px;border-top:1px solid var(--line)}
@@ -405,6 +410,9 @@ form button+button {margin-left:20px}
   .figure-art {aspect-ratio:1.33}
   .figure-art.codex {aspect-ratio:420/326}
   .figure-art.factory {aspect-ratio:420/355}
+  .figure-art.tuning {aspect-ratio:420/428}
+  .prose pre {font-size:13px;padding:14px}
+  .prose .note {padding:1px 16px}
   .prose .comparison thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
   .prose .comparison :is(tbody,tr,th,td) {display:block;width:100%;border:0}
   .prose .comparison tbody th {width:100%;padding:10px 12px;background:var(--tint);font-size:17px}
