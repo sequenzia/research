@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { formats, studies } from "../lib/catalog";
+import { bases, featured, formats, programs, studies } from "../lib/catalog";
 
 const deepDive = "ai-agent-software-factories";
 const slugs = [deepDive, "custom-agents", "chatkit", "agent-interfaces", "codex-ecosystem"];
@@ -25,11 +25,11 @@ async function expectCompleteLibrary(page: Page) {
 
 test("the featured study stays in the library and shares its bookmark with the hero", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator(".feature h1")).toHaveText("Mapping the Codex ecosystem");
-  await expect(page.locator(".feature a")).toHaveAttribute("href", "/studies/codex-ecosystem");
+  await expect(page.locator(".feature h1")).toHaveText(featured.title);
+  await expect(page.locator(".feature a")).toHaveAttribute("href", "/studies/" + featured.slug);
   await expectCompleteLibrary(page);
   const hero = page.locator(".feature .save");
-  const card = page.locator("#library .card").filter({hasText: "Mapping the Codex ecosystem"}).locator(".save");
+  const card = page.locator("#library .card").filter({hasText: featured.title}).locator(".save");
   await hero.click();
   await expect(card).toHaveAttribute("aria-pressed", "true");
   await card.click();
@@ -40,7 +40,7 @@ test("the featured study stays in the library and shares its bookmark with the h
   await expect(card).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("link",{name:"Saved",exact:true}).click();
   await expect(page).toHaveURL(/\/saved$/);
-  await expect(page.locator(".card h3")).toHaveText(["Mapping the Codex ecosystem"]);
+  await expect(page.locator(".card h3")).toHaveText([featured.title]);
 });
 
 test("library filters, keyboard search, reset and local bookmarks", async ({ page }) => {
@@ -86,7 +86,7 @@ test("mobile navigation keeps the feature accessible from Saved", async ({page})
   await menu.click();
   await page.getByRole("link", {name:"Saved", exact:true}).click();
   await expect(page).toHaveURL(/\/saved$/);
-  await expect(page.locator(".card h3")).toHaveText("Mapping the Codex ecosystem");
+  await expect(page.locator(".card h3")).toHaveText(featured.title);
   await checkWidth(page);
 });
 
@@ -124,12 +124,15 @@ test("static reading without JavaScript, published routes only", async ({browser
     if (path !== "/studies/" + deepDive) expect(content).not.toMatch(/experimental|archive/i);
     if (path === "/") {
       await expectCompleteLibrary(page);
-      await expect(page.locator("#library")).toContainText("AI agents prepare new studies from public sources");
-      await expect(page.getByRole("link", {name: "How we publish"})).toHaveAttribute("href", "/about#method");
+      await expect(page.locator("#library")).toContainText("Researched with AI agents and checked against public sources");
+      await expect(page.getByRole("link", {name: "How I publish"})).toHaveAttribute("href", "/about#method");
     }
     if (path === "/about") {
-      await expect(page.locator("#method")).toHaveText("How we publish");
-      expect(content).toContain("only publicly available information");
+      await expect(page.locator("#method")).toHaveText("How I publish");
+      expect(content).toContain("only from sources anyone can open");
+      expect(content).toContain("It reports no tests of my own");
+      await expect(page.locator("#basis")).toHaveText("What a claim rests on");
+      for (const label of Object.values(bases)) expect(content).toContain(label + ".");
     }
     if (!path.startsWith("/studies")) continue;
     const study = studies.find(s => path === "/studies/" + s.slug)!;
@@ -138,9 +141,19 @@ test("static reading without JavaScript, published routes only", async ({browser
     await expect(page.locator(".prose h2[id]")).toHaveText(study.outline);
     expect(study.reviewed).toMatch(/^[A-Z][a-z]+ \d{1,2}, \d{4}$/);
     await expect(page.locator(".byline")).toContainText("Sources checked " + study.reviewed);
-    const credit = page.getByRole("link", {name: "Research by AI agents"});
-    if (study.researcher === "ai-agent") await expect(credit).toHaveAttribute("href", "/about#method");
-    else await expect(credit).toHaveCount(0);
+    const author = page.locator(".byline").getByRole("link", {name: "Stephen Sequenzia"});
+    const made = page.locator("#made");
+    if (study.credits) {
+      await expect(author).toHaveAttribute("href", "/about");
+      await expect(made.locator("dt")).toHaveText(["AI agents", "My part", "Checks", "Basis", "Program"]);
+      await expect(made.locator("dd")).toContainText(Object.values(study.credits));
+    } else {
+      await expect(author).toHaveCount(0);
+      await expect(made.locator("dt")).toHaveText(["Basis", "Program"]);
+    }
+    await expect(made).toContainText(study.basis.map(basis => bases[basis]).join(", ") + ".");
+    await expect(made).toContainText(programs[study.program]);
+    await expect(made.getByRole("link")).toHaveAttribute("href", "/about#basis");
     expect(content).toContain("KEY FINDING");
     expect(content).toContain("RESEARCH QUESTION");
     await expect(page.locator("figure figcaption")).toHaveCount(1);
@@ -239,8 +252,11 @@ for (const [width,height] of [[320,680],[390,844],[768,1024],[1024,768],[1152,78
       });
       expect(lines).toBeLessThan(1.6);
     }
-    await page.getByRole("link",{name:"Read study"}).click();
-    await expect(page).toHaveURL(/\/studies\/codex-ecosystem$/);
+    await page.locator(".feature a").click();
+    await expect(page).toHaveURL(new RegExp("/studies/" + featured.slug + "$"));
+    await expect(page.locator(".study h1")).toHaveText(featured.title);
+    await checkWidth(page);
+    await page.goto("/studies/codex-ecosystem");
     await expect(page.locator(".study h1")).toHaveText("Mapping the Codex ecosystem");
     await checkWidth(page);
     if (width > 960) {

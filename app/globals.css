@@ -88,7 +88,7 @@ svg.lucide {flex:none;stroke-width:1.8}
 .actions .save {font-size:15px;font-weight:510;min-height:44px;padding-inline:4px}
 .actions .primary svg,.card h3 svg {transition:transform .18s}
 .actions .primary:hover svg {transform:translateX(3px)}
-.blueprint {position:absolute;right:-3%;top:0;width:56%;height:100%;background:center/contain no-repeat url("/art/map")}
+.blueprint {position:absolute;right:-3%;top:0;width:56%;height:100%;background:center/contain no-repeat url("/art/factory-flow")}
 .library {padding-block:46px 88px}
 .library-top {justify-content:space-between;gap:20px}
 .library-top h2 {font-size:clamp(32px,2.8vw,40px)}
@@ -206,7 +206,7 @@ footer a:first-child {font-weight:600;color:var(--ink)}
 .finding {padding:22px 25px;background:color-mix(in srgb,var(--tint) 65%,white);border-left:3px solid var(--accent);border-radius:0 8px 8px 0}
 .finding p {font-size:18px;line-height:1.6;margin-top:8px;color:#203553}
 .prose p:not(.eyebrow),.prose li {color:#263549;font:400 18px/1.75 var(--sans);letter-spacing:-.004em;margin:18px 0;text-wrap:pretty}
-.prose :is(h2,h3),.references h2,.discussion h2 {font-size:32px;line-height:1.16;margin-top:46px;letter-spacing:-.042em}
+.prose :is(h2,h3),.made h2,.references h2,.discussion h2 {font-size:32px;line-height:1.16;margin-top:46px;letter-spacing:-.042em}
 .prose ul {padding-left:25px}
 .prose li::marker {color:var(--blue)}
 .prose strong {font-weight:620;color:var(--ink)}
@@ -250,8 +250,13 @@ figure {margin:36px -10% 32px}
 .figure-art.factory::after {display:none}
 [data-format="deep-dive"] :is(figure,figcaption) {margin-inline:0}
 figcaption {margin:13px 8.35% 0;font-size:14px;color:var(--muted);line-height:1.6}
+.made {margin-top:44px;padding-top:32px;border-top:1px solid var(--line)}
+.made dl {display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:14px 22px;margin:0}
+.made dt {font:500 12px/2.1 var(--mono);text-transform:uppercase;letter-spacing:.07em;color:var(--accent)}
+.made dd {margin:0;color:var(--text);line-height:1.6}
+.made a {color:var(--blue);text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
 .references {margin:44px 0;padding-top:32px;border-top:1px solid var(--line)}
-.references h2,.discussion h2 {margin:0 0 16px}
+.made h2,.references h2,.discussion h2 {margin:0 0 16px}
 .references ol {padding:0;list-style-position:inside}
 .references li {padding:6px 4px;color:var(--muted)}
 .references li:target,.comment:target {background:var(--wash)}
@@ -309,7 +314,7 @@ form button+button {margin-left:20px}
 @media (max-width:960px) {
   .lead {min-height:375px}
   .feature-copy {padding-block:41px}
-  .blueprint {background-image:url("/art/compact");width:51%}
+  .blueprint {width:51%}
   .feature h1 {font-size:5.48vw}
   .bar {gap:25px}
   .desktop-links {gap:22px}
@@ -337,7 +342,7 @@ form button+button {margin-left:20px}
     float:right;max-width:55%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;
     color:var(--accent);font-size:14px;
   }
-  [data-format="deep-dive"] :is(h2[id],#references,[id^="ref-"],#discussion,sup a) {scroll-margin-top:54px}
+  [data-format="deep-dive"] :is(h2[id],#made,#references,[id^="ref-"],#discussion,sup a) {scroll-margin-top:54px}
 }
 @media (max-width:740px) {
   .bar {height:65px;gap:12px}
@@ -358,7 +363,7 @@ form button+button {margin-left:20px}
   .actions {margin-top:22px;gap:18px}
   .duration {font-size:13px}
   .primary {min-height:45px;padding-inline:19px;gap:15px}
-  .blueprint {position:relative;top:auto;right:auto;height:auto;background-image:url("/art/compact");aspect-ratio:635/474;width:min(106%,452px);margin:17px auto 18px;left:50%;transform:translateX(-50%)}
+  .blueprint {position:relative;top:auto;right:auto;height:auto;aspect-ratio:420/355;width:min(106%,452px);margin:17px auto 18px;left:50%;transform:translateX(-50%)}
   .library {padding:33px 0 52px}
   .library-top {align-items:stretch;flex-direction:column;gap:18px}
   .library-top :is(h1,h2) {font-size:32px}
@@ -391,7 +396,9 @@ form button+button {margin-left:20px}
   .finding {padding:17px 18px}
   .finding p {font-size:16px}
   .prose p:not(.eyebrow),.prose li {font-size:17px;line-height:1.68}
-  .prose h2,.references h2,.discussion h2 {font-size:27px}
+  .prose h2,.made h2,.references h2,.discussion h2 {font-size:27px}
+  .made dl {grid-template-columns:1fr;row-gap:0}
+  .made dd {margin-bottom:14px}
   .prose h2 {margin-top:38px}
   .prose table {font-size:15px}
   .prose :is(th,td) {padding:10px 5px}

@@ -5,15 +5,29 @@ type Source = [label: string, url: string];
 export const formats = { study: "Study", "deep-dive": "Deep Dive" } as const;
 type Format = keyof typeof formats;
 
+export const programs = {
+  "software-factories": "Software factories",
+  "agent-platforms": "Agent platforms",
+} as const;
+
+// Studies and Deep Dives review public sources, so no entry can claim a first-hand basis.
+export const bases = { reported: "Reported", interpreted: "Interpreted", recomputed: "Recomputed" } as const;
+type Basis = keyof typeof bases;
+
+// What the agents did, what the owner did and what was checked, in the owner's voice.
+type Credits = { agents: string; owner: string; checked: string };
+
 export type Study = {
   id: string;
   slug: string;
   format: Format;
+  program: keyof typeof programs;
   art: Exclude<Drawing, "map" | "compact" | "factory-flow">;
   title: string;
   summary: string;
   tags: string[];
-  researcher: "ai-agent" | null; // The first four studies have no recorded credit.
+  credits: Credits | null; // The first four studies have no record of how they were prepared.
+  basis: [Basis, ...Basis[]];
   reviewed: string;
   minutes: number;
   question: string;
@@ -31,11 +45,16 @@ const managed: Source = ["OpenAI — Agents API beta", "https://developers.opena
 // Explicit publication list. IDs belong to discussions and bookmarks and never change with a slug.
 export const studies: Study[] = [
   {
-    id: "sr-005", slug: "ai-agent-software-factories", format: "deep-dive", art: "factory",
+    id: "sr-005", slug: "ai-agent-software-factories", format: "deep-dive", program: "software-factories", art: "factory",
     title: "AI Agent Software Factories",
     summary: "Follow a feature across three branches. See where agents need independent checks, compare tools and work out the cost of a delivered change.",
     tags: ["AI agents", "Architecture"],
-    researcher: "ai-agent",
+    credits: {
+      agents: "AI agents gathered the public sources and wrote the draft.",
+      owner: "I chose the question, directed the research and approved the published text.",
+      checked: "Three agents independently checked the material claims on outcome studies, open-source projects and paid services against primary sources. A separate pass traced the Vercel request through its issue and three pull requests. The check covered material claims, not every sentence.",
+    },
+    basis: ["reported", "interpreted"],
     reviewed: "December 15, 2026", minutes: 25,
     question: "How far should a team let coding agents take a change from ticket to release?",
     finding: "Start with recurring work the team can check independently. Let the agent choose how to implement it. Keep approval, release and rollback under explicit control. Expand when more requests reach users without overloading reviewers or increasing failures.",
@@ -133,11 +152,12 @@ export const studies: Study[] = [
     ],
   },
   {
-    id: "sr-002", slug: "custom-agents", format: "study", art: "workflow",
+    id: "sr-002", slug: "custom-agents", format: "study", program: "agent-platforms", art: "workflow",
     title: "Designing custom agents with Codex",
     summary: "How to split a multi-step workflow between application code and an agent that can act on its own.",
     tags: ["AI agents", "Architecture", "Codex"],
-    researcher: null,
+    credits: null,
+    basis: ["reported", "interpreted"],
     reviewed: "December 15, 2026", minutes: 2,
     question: "Which decisions should a custom agent make, and which should stay in the application?",
     finding: "Let the agent work within a step. Keep the rules for advancing, retrying and approving work in application code, even when a service runs the agent.",
@@ -149,11 +169,12 @@ export const studies: Study[] = [
     ],
   },
   {
-    id: "sr-003", slug: "chatkit", format: "study", art: "chat",
+    id: "sr-003", slug: "chatkit", format: "study", program: "agent-platforms", art: "chat",
     title: "Where ChatKit ends and your app begins",
     summary: "A closer look at what happens between sending a message and seeing an agent’s reply.",
     tags: ["Interfaces", "AI agents"],
-    researcher: null,
+    credits: null,
+    basis: ["reported", "interpreted"],
     reviewed: "December 15, 2026", minutes: 2,
     question: "What does an application still need to own when it embeds a complete chat interface?",
     finding: "ChatKit renders the conversation. Your server checks access, stores the thread and connects it to the agent.",
@@ -165,11 +186,12 @@ export const studies: Study[] = [
     ],
   },
   {
-    id: "sr-004", slug: "agent-interfaces", format: "study", art: "bridge",
+    id: "sr-004", slug: "agent-interfaces", format: "study", program: "agent-platforms", art: "bridge",
     title: "One interface, many agents",
     summary: "What changes when a desktop app needs to speak to both a coding agent and a general-purpose assistant?",
     tags: ["Protocols", "Interfaces"],
-    researcher: null,
+    credits: null,
+    basis: ["reported", "interpreted"],
     reviewed: "December 15, 2026", minutes: 2,
     question: "Can the same desktop interface support different kinds of agents without losing important behavior?",
     finding: "Start with the events that must survive a change of agent. A shared chat view is useful only if the integration also preserves requests for permission, cancellation and the outcome of each action.",
@@ -183,11 +205,12 @@ export const studies: Study[] = [
     ],
   },
   {
-    id: "sr-001", slug: "codex-ecosystem", format: "study", art: "codex",
+    id: "sr-001", slug: "codex-ecosystem", format: "study", program: "agent-platforms", art: "codex",
     title: "Mapping the Codex ecosystem",
     summary: "A guide to the interfaces, runtimes, and tools behind Codex, and how they fit together.",
     tags: ["Codex", "Architecture", "AI agents"],
-    researcher: null,
+    credits: null,
+    basis: ["reported", "interpreted"],
     reviewed: "December 15, 2026", minutes: 3,
     question: "When you build with Codex, which parts run inside your application and which can you hand off?",
     finding: "Decide who runs the agent loop first. OpenAI can manage the Codex harness through the Agents API beta, your app can run an agent through the Agents SDK, or you can build directly on model responses.",
@@ -200,7 +223,7 @@ export const studies: Study[] = [
   },
 ];
 
-export const featured = studies.find(study => study.id === "sr-001")!;
+export const featured = studies.find(study => study.id === "sr-005")!;
 
 export const STUDIES_PER_PAGE = 8;
 
@@ -218,7 +241,7 @@ export function libraryResults(
     if (tag && !s.tags.includes(tag)) return false;
     if (!words.length) return true;
     const text = [
-      formats[s.format], s.title, s.summary, s.question, s.finding, ...s.tags, ...s.outline,
+      formats[s.format], programs[s.program], s.title, s.summary, s.question, s.finding, ...s.tags, ...s.outline,
       ...s.sources.map(([name]) => name),
     ].join(" ").toLowerCase();
     return words.every(word => text.includes(word));
