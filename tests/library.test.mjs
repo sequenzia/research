@@ -32,8 +32,8 @@ test("every piece states its basis once and can be found by its program", () => 
   }
 });
 
-test("the hero features the software factories Deep Dive", () => {
-  assert.equal(featured.id, "sr-005");
+test("the hero features the fine-tuning Deep Dive", () => {
+  assert.equal(featured.id, "sr-006");
 });
 
 test("the default library includes every published study exactly once in catalog order", () => {

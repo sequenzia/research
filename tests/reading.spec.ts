@@ -5,7 +5,7 @@ import { bases, featured, formats, programs, studies } from "../lib/catalog";
 const deepDive = "ai-agent-software-factories";
 const codex = studies.find(study => study.slug === "codex-ecosystem")!;
 const tuning = "fine-tuning-open-weight-models";
-const slugs = [deepDive, tuning, codex.slug];
+const slugs = [tuning, deepDive, codex.slug];
 const facts: Record<string, { reviewed: string; sources: number; tables: number }> = {
   [deepDive]: { reviewed: "December 15, 2026", sources: 78, tables: 6 },
   [tuning]: { reviewed: "December 17, 2026", sources: 100, tables: 24 },
@@ -143,6 +143,7 @@ test("static reading without JavaScript, published routes only", async ({browser
     // The Deep Dive describes an experimental backend and a repository archive.
     if (path !== "/studies/" + deepDive) expect(content).not.toMatch(/experimental|archive/i);
     if (path === "/") {
+      await expect(page.locator(".feature a")).toHaveAttribute("href", "/studies/" + tuning);
       await expectCompleteLibrary(page);
       await expect(page.locator("#library")).toContainText("Researched with AI agents and checked against public sources");
       await expect(page.getByRole("link", {name: "How I publish"})).toHaveAttribute("href", "/about#method");
