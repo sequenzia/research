@@ -88,6 +88,8 @@ test("mobile navigation keeps the feature accessible from Saved", async ({page})
   await page.locator(".feature .save").click();
   const menu = page.getByRole("button", {name:"Navigation menu"});
   await menu.click();
+  await expect(page.getByRole("navigation", {name:"Primary"}).getByRole("link", {name:"Portfolio"}))
+    .toHaveAttribute("href", "https://sequenzia.com/");
   await page.keyboard.press("Escape");
   await expect(menu).toBeFocused();
   await menu.click();
@@ -130,6 +132,11 @@ test("static reading without JavaScript, published routes only", async ({browser
     expect(res?.status()).toBe(200);
     const content = await page.locator("body").innerText();
     const metadata = await page.locator("head").innerHTML();
+    for (const region of [page.getByRole("navigation", { name: "Primary" }), page.getByRole("contentinfo")]) {
+      const portfolio = region.getByRole("link", { name: "Portfolio" });
+      await expect(portfolio).toHaveAttribute("href", "https://sequenzia.com/");
+      await expect(portfolio).not.toHaveAttribute("target");
+    }
     expect(content+" "+metadata).not.toMatch(excluded);
     // The Codex piece reports that Agent Builder shut down and cites its migration page.
     if (path !== "/studies/" + codex.slug) expect(content+" "+metadata).not.toMatch(/agent builder/i);
@@ -141,6 +148,7 @@ test("static reading without JavaScript, published routes only", async ({browser
       await expect(page.getByRole("link", {name: "How I publish"})).toHaveAttribute("href", "/about#method");
     }
     if (path === "/about") {
+      await expect(page.getByRole("link", {name: "Stephen Sequenzia"})).toHaveAttribute("href", "https://sequenzia.com/");
       await expect(page.locator("#method")).toHaveText("How I publish");
       expect(content).toContain("only from sources anyone can open");
       expect(content).toContain("It reports no tests of my own");

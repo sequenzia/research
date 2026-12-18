@@ -31,7 +31,7 @@ button,input,textarea {font:inherit;color:inherit}
 button,summary {cursor:pointer}
 button {border:0;padding:0;background:none}
 button:disabled {opacity:.55;cursor:default}
-button, .primary, .bar a, .inline, .toolbar a, .duration {display:inline-flex;align-items:center;justify-content:center;gap:7px}
+button, .primary, .bar a, footer a, .inline, .toolbar a, .duration {display:inline-flex;align-items:center;justify-content:center;gap:7px}
 button,a {transition:color .18s,background-color .18s,border-color .18s}
 a:hover,button:not(:disabled):hover,.inline {color:var(--blue)}
 svg.lucide {flex:none;stroke-width:1.8}
@@ -143,7 +143,7 @@ svg.lucide {flex:none;stroke-width:1.8}
 .search kbd {background:var(--base);font:13px var(--mono);border:1px solid var(--line);padding:1px 6px;border-radius:4px}
 .search button {width:26px;height:32px}
 .hint {margin:12px 0 0;color:var(--muted);font-size:15px}
-.hint a,.byline a {color:var(--blue);text-decoration:underline;text-underline-offset:3px}
+.hint a,.byline a,.about p a {color:var(--blue);text-decoration:underline;text-underline-offset:3px}
 .hint a {white-space:nowrap}
 .filters {flex-wrap:wrap;gap:8px;margin:24px 0 28px}
 .filters :is(button,select) {font:510 14px var(--sans);color:var(--text);min-height:36px;padding-inline:17px;border:var(--rule);border-radius:32px}
@@ -452,7 +452,8 @@ form button+button {margin-left:20px}
   .desktop-links,.account svg {display:none}
   .menu {display:inline-flex;min-width:36px;min-height:44px;margin-right:-6px}
   #menu {position:fixed;inset:58px 4% auto auto;margin:0;border-radius:10px;padding:6px;width:194px;border:var(--rule);box-shadow:0 12px 50px #03040a66;color:var(--ink);background:var(--panel)}
-  #menu a {display:flex;flex-direction:row-reverse;justify-content:end;min-height:44px;padding:0 12px;font-size:15px;border-radius:5px}
+  #menu a {display:flex;justify-content:start;min-height:44px;padding:0 12px;font-size:15px;border-radius:5px}
+  #menu a svg {order:1}
   #menu [aria-current] {background:var(--wash)}
   .stage {flex-direction:column;min-height:0;max-width:515px}
   .cover-copy {width:100%;padding-block:28px 0}
@@ -535,6 +536,8 @@ form button+button {margin-left:20px}
 @media (max-width:640px) {
   .grid {grid-template-columns:1fr}
   .cost-example {grid-template-columns:1fr}
+  footer {justify-content:start}
+  footer a:first-child {flex-basis:100%;justify-content:start}
 }
 @media (max-width:365px) {
   .bar .brand {gap:5px}

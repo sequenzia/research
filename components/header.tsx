@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Bookmark, Menu, UserRound } from "lucide-react";
 import { useAccess } from "./access";
+import { PortfolioLink } from "./portfolio-link";
 
 export function Header() {
   const pathname = usePathname();
@@ -13,6 +14,7 @@ export function Header() {
       <Link href="/" aria-current={pathname === "/" ? "page" : undefined}>Library</Link>
       <Link href="/about" aria-current={pathname === "/about" ? "page" : undefined}>About</Link>
       <Link href="/saved" aria-current={pathname === "/saved" ? "page" : undefined}><Bookmark size={16}/>Saved</Link>
+      <PortfolioLink />
     </>
   );
   return (

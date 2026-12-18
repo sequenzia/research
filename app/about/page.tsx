@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { PortfolioLink } from "@/components/portfolio-link";
 
 export const metadata = { title: "About" };
 export default function About() {
@@ -7,7 +8,7 @@ export default function About() {
     <article className="wrap about prose">
       <p className="eyebrow">About the library</p>
       <h1>Sequenzia Research</h1>
-      <p>I’m Stephen Sequenzia. I research how AI agents do real work and which checks make the result trustworthy. I write for engineers and technical leads deciding how to use these tools.</p>
+      <p>I’m <PortfolioLink>Stephen Sequenzia</PortfolioLink>. I research how AI agents do real work and which checks make the result trustworthy. I write for engineers and technical leads deciding how to use these tools.</p>
       <p>Short studies focus on one question. A Deep Dive follows a decision through real examples, compares approaches and explains where the evidence runs out.</p>
       <h2 id="method">How I publish</h2>
       <p>I choose the questions and direct AI agents to do the reading. They work only from sources anyone can open: papers, specifications, documentation and public code. Before a new piece goes live, agents that did not write the draft check its claims against those sources. I review the result and decide what to publish.</p>

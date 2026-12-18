@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Access } from "@/components/access";
 import { Header } from "@/components/header";
+import { PortfolioLink } from "@/components/portfolio-link";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -20,6 +21,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           <footer className="wrap">
             <Link href="/">Sequenzia Research</Link>
             <Link href="/about">About the library</Link>
+            <PortfolioLink />
           </footer>
         </Access>
       </body>
