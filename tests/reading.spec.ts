@@ -5,11 +5,13 @@ import { bases, featured, formats, programs, studies } from "../lib/catalog";
 const deepDive = "ai-agent-software-factories";
 const codex = studies.find(study => study.slug === "codex-ecosystem")!;
 const tuning = "fine-tuning-open-weight-models";
-const slugs = [tuning, deepDive, codex.slug];
+const autonomy = "what-is-autonomous-research";
+const slugs = [tuning, deepDive, codex.slug, autonomy];
 const facts: Record<string, { reviewed: string; sources: number; tables: number }> = {
   [deepDive]: { reviewed: "December 15, 2026", sources: 78, tables: 6 },
   [tuning]: { reviewed: "December 17, 2026", sources: 100, tables: 24 },
   [codex.slug]: { reviewed: "December 16, 2026", sources: 35, tables: 3 },
+  [autonomy]: { reviewed: "December 18, 2026", sources: 12, tables: 2 },
 };
 const excluded = /research-old|august|deprecated|legacy|changelog|mcp-server|research_topics|\.mdx|private draft|validation notes|diagram direction|\/drafts\//i;
 
@@ -125,6 +127,29 @@ test("a Deep Dive can be found by format, topic and source and saved for later",
   await expect(page.locator(".toolbar .save")).toHaveAttribute("aria-pressed","true");
 });
 
+test("the Autonomous Research Study is searchable, filterable and saved across surfaces", async ({ page }) => {
+  await page.goto("/");
+  const title = "What is autonomous research?";
+  const format = page.getByRole("combobox", { name: "Filter by format" });
+  await format.selectOption("study");
+  await page.getByRole("searchbox").fill("Autonomous Research Karpathy");
+  await page.reload();
+  await expect(format).toHaveValue("study");
+  const card = page.locator(".card").filter({ hasText: title });
+  await expect(page.locator(".card h3")).toHaveText([title]);
+  await page.getByRole("button", { name: "Show " + title, exact: true }).click();
+  await expect(page.locator(".feature h1")).toHaveText(title);
+  await page.locator(".feature .save").click();
+  await expect(card.locator(".save")).toHaveAttribute("aria-pressed", "true");
+  await card.getByRole("link").click();
+  await expect(page).toHaveURL("/studies/" + autonomy);
+  await expect(page.locator(".toolbar .save")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".study-title .eyebrow")).toContainText("Study");
+  await expect(page.locator("#made")).toContainText("Autonomous Research");
+  await page.getByRole("link", {name:"Saved", exact:true}).click();
+  await expect(page.locator(".card h3")).toHaveText([title]);
+});
+
 test("static reading without JavaScript, published routes only", async ({browser, request}) => {
   const page = await browser.newPage({javaScriptEnabled:false});
   for (const path of ["/", "/about", "/saved", ...slugs.map(s=>"/studies/"+s)]) {
@@ -194,7 +219,7 @@ test("static reading without JavaScript, published routes only", async ({browser
       expect(link).not.toMatch(/experimental|archive/i);
     }
   }
-  for (const path of ["/studies/draft","/studies/research-topics","/drafts/RESEARCH_TOPICS.md","/.env.local","/art/invalid"]) {
+  for (const path of ["/studies/draft","/studies/research-topics","/drafts/RESEARCH_TOPICS.md","/drafts/autonomous-research/PLAN.md","/.env.local","/art/invalid"]) {
     expect((await request.get(path)).status(), path).toBe(404);
   }
   await page.close();
@@ -247,6 +272,33 @@ for (const width of [320, 390, 768, 1024, 1280, 1440]) {
 }
 
 for (const width of [320, 390, 768, 1280]) {
+  test("autonomous research figure, tables and keyboard citations at width " + width, async ({page}) => {
+    await page.setViewportSize({width, height:800});
+    await page.goto("/studies/" + autonomy);
+    await page.evaluate(() => document.fonts.ready);
+    await checkWidth(page);
+    const figure = page.locator(".figure-art");
+    await expect(figure).toHaveAccessibleName(/AlphaEvolve uses simulated results/);
+    const art = await page.request.get("/art/autonomy");
+    expect(art.ok()).toBe(true);
+    expect(art.headers()["content-type"]).toContain("image/svg+xml");
+    const bounds = await figure.boundingBox();
+    expect(bounds!.width / bounds!.height).toBeCloseTo(640 / 576, 2);
+    if (width > 960) {
+      const outline = await page.locator(".outline-nav").boundingBox();
+      expect(bounds!.x).toBeGreaterThan(outline!.x + outline!.width);
+    }
+    for (const item of await page.locator(".prose table, .figure-art").all()) {
+      expect(await item.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    }
+    const cite = page.getByRole("link", { name: "Reference 5", exact: true }).first();
+    await cite.focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/#ref-5$/);
+    await expect(page.locator("#ref-5")).toBeInViewport();
+    await expect(page.locator("#ref-5 a")).toHaveAttribute("href", /karpathy\/autoresearch\/blob\/[0-9a-f]{40}\/program\.md/);
+  });
+
   test("Fine-tuning Deep Dive code, notes and figure fit at width " + width, async ({page}) => {
     await page.setViewportSize({width, height: 800});
     await page.goto("/studies/" + tuning);
@@ -328,7 +380,7 @@ for (const [width,height] of [[320,680],[390,844],[768,1024],[1024,768],[1152,78
 }
 
 test("no automated WCAG A/AA violations on reading surfaces", async ({page})=>{
-  for (const path of ["/","/studies/codex-ecosystem","/studies/"+deepDive,"/studies/"+tuning,"/saved","/about"]) {
+  for (const path of ["/", ...slugs.map(slug => "/studies/" + slug), "/saved", "/about"]) {
     await page.goto(path);
     const results = await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa"]).analyze();
     expect.soft(results.violations.map(v=>[path,v.id,v.nodes.map(n=>n.target)])).toEqual([]);

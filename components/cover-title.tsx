@@ -3,6 +3,10 @@ import type { Study } from "@/lib/catalog";
 // Night Shift prints belong on the covers. The article's explanatory figure
 // and its caption are still supplied by the publication.
 export const prints: Partial<Record<Study["art"], { highlight: string; alt: string }>> = {
+  autonomy: {
+    highlight: "autonomous",
+    alt: "An engineer watches a scanner light up one gold cube on a circular track of blue cubes.",
+  },
   factory: {
     highlight: "Factories",
     alt: "An engineer watches two robotic arms work on a glowing code module.",

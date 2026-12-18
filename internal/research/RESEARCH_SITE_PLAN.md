@@ -40,9 +40,10 @@ A program groups pieces along one arc: review, prototype, experiment, video.
 - **Software factories** — Maintained. The Deep Dive is published. No prototype is planned.
 - **Agent platforms** — Maintained. One consolidated piece on the Codex ecosystem.
 - **Fine-tuning** — Active. The Deep Dive is published and an Experiment comes next.
-- **Reading queue** — Automated research, agents for optimization and decision models. Open one area at a time with a Deep Dive.
+- **Autonomous Research** — Active. The introductory Study covers evaluation before experimentation. Next comes a Deep Dive on custom ML models and AI agents, followed by a Study of other engineering disciplines. Platform development belongs in a separate repository.
+- **Reading queue** — Agents for optimization and decision models. Open one area at a time with a Deep Dive.
 
-Automated research and optimization loops may merge into one program. Fine-tuning feeds decision models. Prototype and experiment code lives in its own public repositories. This repository only publishes.
+Fine-tuning feeds decision models. Prototype and experiment code lives in its own public repositories. This repository only publishes.
 
 ## Sequence
 
@@ -51,6 +52,7 @@ Automated research and optimization loops may merge into one program. Fine-tunin
 - [x] **Codex consolidation** — Publish one piece under `sr-001` that absorbs the custom agents and ChatKit studies. Remove those two and the agent interfaces study, without redirects. Re-check every source. Never reuse a retired ID.
 - [x] **Baseline** — Publish the consolidated piece by hand. Record the time and the errors.
 - [x] **Fine-tuning Deep Dive** — Validate the existing draft and publish it.
+- [x] **Autonomous Research introduction** — Open the program with “What is autonomous research?” under `sr-007`.
 - [ ] **Fine-tuning Experiment** — Compare an untuned model with LoRA-tuned ones, starting from the pilot the Deep Dive proposes. Run small models locally and larger ones on rented GPUs.
 - [ ] **Video pilot** — Make an explainer for the software factories Deep Dive. Teasers and full video editions follow.
 

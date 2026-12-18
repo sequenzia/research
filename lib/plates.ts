@@ -231,10 +231,11 @@ function tuningSignals() {
     rows.map(row).join("");
 }
 
-export const drawings = ["map", "compact", "workflow", "chat", "bridge", "codex", "codex-routes", "factory", "factory-flow", "tuning", "tuning-signals"] as const;
+export const drawings = ["map", "compact", "workflow", "chat", "bridge", "codex", "codex-routes", "factory", "factory-flow", "tuning", "tuning-signals", "autonomy"] as const;
 export type Drawing = typeof drawings[number];
 
 export function illustration(name: Drawing) {
+  if (name === "autonomy") return schedulingSearch();
   const color = {map:"#204ce0",compact:"#204ce0",codex:"#204ce0","codex-routes":"#204ce0",workflow:"#693cc1",chat:"#007b70",bridge:"#ae551e",factory:"#006589","factory-flow":"#075678",tuning:"#2f6d23","tuning-signals":"#2a6320"}[name];
   const hero = name === "map" || name === "compact";
   const art = name === "factory-flow" ? factoryFlow() : name === "codex-routes" ? codexRoutes() : name === "tuning-signals" ? tuningSignals() :
@@ -254,4 +255,91 @@ export function illustration(name: Drawing) {
         <stop stop-color="white"/><stop offset="1" stop-color="${color}" stop-opacity=".16"/>
       </linearGradient>
     </defs>${art}</svg>`;
+}
+
+function schedulingSearch() {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 576" width="640" height="576" role="img" aria-labelledby="name description">
+  <title id="name">From candidate rules to a working scheduler</title>
+  <desc id="description">AlphaEvolve proposes changes to a scoring rule and receives feedback from simulations of past workloads. Google’s team checks the selected rule on unseen workloads, rolls it out, then measures the computing capacity recovered.</desc>
+  <defs>
+    <pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse">
+      <path d="M0 5 5 0" stroke="currentColor" stroke-opacity=".5"/>
+    </pattern>
+    <g id="sheet" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
+      <path d="M-75 0 0 34 75 0v9L0 43-75 9Z" fill="#161625"/>
+      <path d="M0 34 75 0v9L0 43Z" fill="url(#hatch)"/>
+      <path d="M-75 0 0-34 75 0 0 34Z" fill="#211f33"/>
+    </g>
+    <g id="rack" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
+      <path d="M-48-2 0-24 48-2 0 20Z" fill="#262738"/>
+      <path d="M-48-2 0 20v12L-48 10Z" fill="#12131e"/>
+      <path d="M0 20 48-2V10L0 32Z" fill="url(#hatch)"/>
+      <path d="M-40 8-23 16m6 3 3 1.5m4 2 3 1.5" stroke-width="3"/>
+    </g>
+    <path id="tip" d="M-10-7 0 0-10 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  </defs>
+  <rect width="640" height="576" rx="14" fill="#11111e"/>
+  <g font-family="IBM Plex Mono, Menlo, monospace" font-size="21" letter-spacing="1">
+    <text x="30" y="44" fill="#c3adff">01 / SEARCH</text>
+    <text x="610" y="44" text-anchor="end" fill="#e3e1f1">AlphaEvolve</text>
+    <text x="30" y="359" fill="#8de2ce">02 / CHECKS</text>
+    <text x="610" y="359" text-anchor="end" fill="#e3e1f1">Google’s team</text>
+  </g>
+  <g stroke="#37364c"><path d="M30 60H610M30 375H610"/></g>
+  <g color="#c3adff">
+    <g transform="translate(142 133)">
+      <use href="#sheet" y="12"/>
+      <use href="#sheet" y="-6"/>
+      <g transform="matrix(1 .45 -1 .45 0 -32)" stroke="currentColor" stroke-width="3">
+        <path d="M8 9H39M16 19H50M16 29H39M8 39H47" />
+        <path d="M10 49h19" stroke="#f9f8ff"/>
+      </g>
+    </g>
+    <g transform="translate(493 132)">
+      <use href="#sheet" y="10"/>
+      <g transform="matrix(1 .45 -1 .45 0 -24)" fill="none" stroke="currentColor">
+        <path d="M9 15H60M9 30H60M9 45H60M9 60H60" opacity=".5"/>
+        <path d="M9 15H27M33 15H44M9 30H19M24 30H56M9 45H32M38 45H51M9 60H23" stroke-width="8"/>
+      </g>
+    </g>
+    <g fill="none" stroke="currentColor" stroke-width="2.5">
+      <path d="M240 120H396"/>
+      <path d="M396 160H240" stroke-dasharray="6 5"/>
+    </g>
+    <use href="#tip" transform="translate(396 120)"/>
+    <use href="#tip" transform="translate(240 160) rotate(180)"/>
+    <text font-family="Geist, Arial, sans-serif" x="318" y="189" font-size="22" text-anchor="middle" fill="#c3adff">Feedback</text>
+  </g>
+  <g font-family="Geist, Arial, sans-serif" font-size="24" text-anchor="middle" fill="#faf9ff">
+    <text x="142" y="224">Propose a rule</text>
+    <text x="493" y="224">Simulate past jobs</text>
+  </g>
+  <g color="#8de2ce">
+    <path d="M493 242V268Q493 282 479 282H154Q140 282 140 296V315" stroke="currentColor" stroke-width="2.5" fill="none"/>
+    <use href="#tip" transform="translate(140 315) rotate(90)"/>
+    <rect x="232" y="263" width="176" height="38" fill="#11111e"/>
+    <text x="320" y="290" font-size="23" fill="#8de2ce" text-anchor="middle" font-family="Geist, Arial, sans-serif">Selected rule</text>
+    <g transform="translate(113 438)">
+      <use href="#sheet" transform="scale(.85) translate(0 15)"/>
+      <use href="#sheet" transform="scale(.85)"/>
+      <path d="M-24 0-7 10 25-8" stroke="currentColor" stroke-width="5" fill="none"/>
+    </g>
+    <g transform="translate(320 440)">
+      <use href="#rack" y="12"/><use href="#rack" y="-6"/><use href="#rack" y="-24"/>
+    </g>
+    <g transform="translate(527 445)">
+      <use href="#sheet" transform="scale(.85)"/>
+      <path d="M-33 0-22 5-9 0 2 5 18-2 24 1 38-5M-23 11-11 16 8 8 15 11 44-2" stroke="currentColor" stroke-width="3" fill="none" stroke-linejoin="round"/>
+      <circle cx="33" cy="-19" r="19" fill="#171a29" stroke="currentColor" stroke-width="2.5"/>
+      <path d="M46-6 61 9M22-19H44M33-30V-8" stroke="currentColor" stroke-width="3"/>
+    </g>
+    <path d="M191 443H256M384 443H449" stroke="currentColor" stroke-width="2.5" fill="none"/>
+    <use href="#tip" transform="translate(256 443)"/><use href="#tip" transform="translate(449 443)"/>
+  </g>
+  <g font-family="Geist, Arial, sans-serif" font-size="23" text-anchor="middle" fill="#faf9ff">
+    <text x="113" y="514">Compare on<tspan x="113" dy="28">unseen jobs</tspan></text>
+    <text x="320" y="514">Roll out<tspan x="320" dy="28">across the fleet</tspan></text>
+    <text x="527" y="514">Measure capacity<tspan x="527" dy="28">recovered</tspan></text>
+  </g>
+</svg>`;
 }

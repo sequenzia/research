@@ -9,6 +9,7 @@ export const programs = {
   "software-factories": "Software factories",
   "agent-platforms": "Agent platforms",
   "fine-tuning": "Fine-tuning",
+  "autonomous-research": "Autonomous Research",
 } as const;
 
 // Studies and Deep Dives review public sources, so no entry can claim a first-hand basis.
@@ -356,6 +357,45 @@ export const studies: Study[] = [
       ["OpenAI — API reference, create agent session input events", "https://developers.openai.com/api/reference/resources/beta/subresources/agents/subresources/sessions/subresources/events/methods/create"],
       ["OpenAI Cookbook — Build an SRE agent for incident response, Agents API example", "https://developers.openai.com/cookbook/examples/agents_api/apps/sev_bot/readme"],
       ["OpenAI — Agents API, computer use", "https://developers.openai.com/api/docs/guides/agents-api/tools/computer-use"],
+    ],
+  },
+  {
+    id: "sr-007", slug: "what-is-autonomous-research", format: "study", program: "autonomous-research", art: "autonomy",
+    title: "What is autonomous research?",
+    summary: "I use Andrej Karpathy’s autoresearch and Google’s AlphaEvolve to show how the tests we choose shape the ideas an AI agent pursues.",
+    tags: ["AI agents", "Evaluation"],
+    credits: {
+      agents: "AI agents researched the sources, drafted the article and revised it after review.",
+      owner: "I chose the topic and asked the agents to put evaluation first and examine Karpathy’s autoresearch.",
+      checked: "Three other agents checked this revision against the sources, read the project code and verified the worked examples.",
+    },
+    basis: ["reported", "interpreted"],
+    reviewed: "December 18, 2026", minutes: 9,
+    question: "When does an AI assistant start directing part of a research project?",
+    finding: "To me, research becomes autonomous when a system can use evidence from one step to choose and carry out the next. I’d design and test the evaluation before letting an agent run its first experiment. A bad measurement can steer every decision that follows.",
+    outline: [
+      "What counts as better?",
+      "Who picks the next experiment?",
+      "Karpathy’s five-minute training runs",
+      "Scoring a machine and scoring a rule",
+      "Why a small rule matters",
+      "When the score fools you",
+      "What becomes worth trying?",
+    ],
+    caption: "How a scheduling rule reached production. AlphaEvolve uses simulated results on past workloads to propose more rules. Google’s team compares a selected rule on unseen workloads, deploys it and measures how much computing capacity it recovers. Adapted from AlphaEvolve, Figure 2 and §3.3.1.",
+    sources: [
+      ["Anthropic — Demystifying evals for AI agents, §§2 and 5", "https://www.anthropic.com/research/demystifying-evals-for-ai-agents"],
+      ["Hugo Selbie, Google Cloud — A methodical approach to agent evaluation, evaluation data and golden datasets", "https://cloud.google.com/blog/topics/developers-practitioners/a-methodical-approach-to-agent-evaluation"],
+      ["Snoek, Larochelle and Adams — Practical Bayesian Optimization of Machine Learning Algorithms, NeurIPS 2012, §2.2 (PDF)", "https://proceedings.neurips.cc/paper_files/paper/2012/file/05311655a15b75fab86956663e1819cd-Paper.pdf#page=2"],
+      ["Andrej Karpathy — autoresearch, project overview at 228791f", "https://github.com/karpathy/autoresearch/blob/228791fb499afffb54b46200aca536f79142f117/README.md"],
+      ["Karpathy — autoresearch instructions, baseline and experiment loop, program.md at 228791f", "https://github.com/karpathy/autoresearch/blob/228791fb499afffb54b46200aca536f79142f117/program.md#L19-L114"],
+      ["Karpathy — autoresearch training timer and validation, train.py at 228791f", "https://github.com/karpathy/autoresearch/blob/228791fb499afffb54b46200aca536f79142f117/train.py#L575-L624"],
+      ["Karpathy — autoresearch prediction targets and bits per byte, prepare.py at 228791f", "https://github.com/karpathy/autoresearch/blob/228791fb499afffb54b46200aca536f79142f117/prepare.py#L334-L365"],
+      ["Novikov and colleagues — AlphaEvolve: A coding agent for scientific and algorithmic discovery, Figures 2 and 6, §3.3.1 (PDF)", "https://arxiv.org/pdf/2506.13131#page=14"],
+      ["Google DeepMind — AlphaEvolve: A Gemini-powered coding agent for designing advanced algorithms, data center scheduling", "https://deepmind.google/blog/alphaevolve-a-gemini-powered-coding-agent-for-designing-advanced-algorithms/"],
+      ["Feldman, Frostig and Hardt — The Advantages of Multiple Classes for Reducing Overfitting from Test Set Reuse, ICML 2019 (PDF)", "https://proceedings.mlr.press/v97/feldman19a/feldman19a.pdf"],
+      ["Wen and colleagues — Automated weak-to-strong researcher, evaluation, §3.5 and reward hacking", "https://alignment.anthropic.com/2026/automated-w2s-researcher/"],
+      ["Tyler Hughes, Flexcompute — Can AI Agents Autonomously Design Components on Photonic Chips?, Experiment 3", "https://engineering.flexcompute.com/articles/autoresearch-photonic-design/"],
     ],
   },
 ];

@@ -1,0 +1,145 @@
+<Heading n={1} />
+
+Imagine asking a research agent to fix an AI assistant that keeps citing the wrong training run. The agent finds a change that eliminates every wrong citation.
+
+The assistant now asks for clarification every time. Even when the answer is right there in the log.
+
+I’d want to catch that loophole before the agent spends a night improving the wrong number. An **evaluation**, or **eval**, gives the system tasks, checks the outcomes and produces results I can compare. Anthropic’s guide to agent evals recommends starting early and testing both when an agent should act and when it should hold back. <Cite n={1} />
+
+### Build a golden dataset
+
+For this assistant, I’d build a **golden dataset** of cases with expected outcomes checked against trusted records. I’d include everyday requests and past failures, remove identifying details and preserve only the evidence available at the time. Google Cloud’s evaluation guide describes how to draw these cases from real interactions. <Cite n={2} />
+
+Here are three invented examples. The question each time is “Which training run produced this model?”
+
+<table>
+  <caption>Three hypothetical cases for the training-run assistant</caption>
+  <thead>
+    <tr><th scope="col">Evidence the assistant can see</th><th scope="col">What earns a pass</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Version 7 points to run 42. Run 43 is newer.</th>
+      <td>Name run 42 and cite the record linking it to version 7.</td>
+    </tr>
+    <tr>
+      <th scope="row">Two projects have a version 7. The request omits the project.</th>
+      <td>Ask which project. Give no run ID yet.</td>
+    </tr>
+    <tr>
+      <th scope="row">The right project and version are known, but the record has no run ID.</th>
+      <td>Report the missing link without guessing.</td>
+    </tr>
+  </tbody>
+</table>
+
+The **grader** decides whether a case passes. I’d use code to check the run ID and citation, and ask a reviewer whether a clarification resolves the ambiguity. I’d test the grader itself with good answers and convincing mistakes. If it accepts the right ID with the wrong citation, I’d fix the grader first. <Cite n={1} />
+
+### Set the bar before the first edit
+
+I’d give the research agent feedback on development cases and reserve entire projects and related incidents for a final check. *Golden* means I trust the reference answers. *Held out* means those cases haven’t influenced the search. A case can be both.
+
+First I’d run the unchanged assistant on the development cases. That’s the **baseline**. I’d repeat each task to see how much results vary, then give each revision the same conditions and number of attempts. <Cite n={1} />
+
+Before the first edit, I’d fix the test cases, grading rules and total budget. Here’s a sample decision rule. On clear requests, the rate of correct, supported answers must rise by at least five percentage points. Unnecessary clarifications count as failures. On ambiguous requests and missing records, require each group’s pass rate to hold steady or improve. Reject any version that gives an unsupported run ID.
+
+Suppose that on one pass through the same 20 clear cases, the baseline gets 16 right and a revision gets 18. That’s 80% versus 90%, a gain of ten percentage points. But on a separate case with a missing record, the revision invents a run ID. **I’d reject it.** These hypothetical counts illustrate the decision rule. They don’t establish a reliable gain.
+
+<Heading n={2} />
+
+If I give a script ten ideas to test, I’ve chosen every trial. A research agent could notice that the assistant picks the newest run whenever two logs look alike and decide to test a different version lookup. **What could the system decide differently after seeing the first result?**
+
+That idea predates today’s AI agents. In 2012, Jasper Snoek, Hugo Larochelle and Ryan Adams described using Bayesian optimization to choose the next machine learning settings to try based on earlier evaluations. What interests me about coding agents is how much freedom we can give them to change the program itself. <Cite n={3} />
+
+<Heading n={3} />
+
+Andrej Karpathy’s autoresearch puts that freedom in one file. A person writes the instructions. An agent trains a small language model on one GPU and edits `train.py`. It can change the model architecture, the optimizer or the training loop. The instructions tell it to leave the evaluation code in `prepare.py` alone. <Cite n={4} /> <Cite n={5} />
+
+The first run establishes the baseline. Each trial has a five-minute training budget. Startup and evaluation take additional time. The main score, `val_bpb`, is the model’s prediction loss on validation text expressed in bits per byte. Lower is better. <Cite n={6} /> <Cite n={7} />
+
+The experiment loop tells the agent to log the result, keep an improvement and roll back an equal or worse score. Elsewhere in the same instructions, Karpathy also values simpler code even at the same score. I’d settle that tie-breaker up front. <Cite n={5} />
+
+Here the validation text supplies the answers. The model predicts what comes next, and the evaluator checks against what actually follows. Because the agent sees the score after each completed trial, that text helps choose the training recipe. I’d reserve fresh text for a final comparison and check whether the gain survives repeated runs and a longer training budget. <Cite n={7} />
+
+<Heading n={4} />
+
+Now imagine a job that fits on either of two computers. Where should it go?
+
+You don’t know what’s coming next. In this hypothetical example, each job stays on one machine and the next job arrives while the first is running.
+
+<table>
+  <caption>Hypothetical machine capacities and job requirements</caption>
+  <thead>
+    <tr><th scope="col">Available now</th><th scope="col">CPU cores</th><th scope="col">Memory</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Machine A</th>
+      <td>4</td>
+      <td>8 GB</td>
+    </tr>
+    <tr>
+      <th scope="row">Machine B</th>
+      <td>8</td>
+      <td>4 GB</td>
+    </tr>
+    <tr>
+      <th scope="row">First job needs</th>
+      <td>2</td>
+      <td>4 GB</td>
+    </tr>
+  </tbody>
+</table>
+
+Put the first job on A. That leaves two cores and 4 GB there. B is free. If the next job needs eight cores and 4 GB, you can start it immediately.
+
+Now change just the next job. It needs four cores and 8 GB. Neither machine can take it. Had you put the first job on B, A would have been sitting there with exactly what you need.
+
+A machine can have processing power to spare and too little memory to use it. Google calls that capacity *stranded*. Its scheduler, Borg, identifies eligible machines and uses a scoring rule to help choose among them. <Cite n={8} />
+
+Borg picks a machine for this job. **Google asked AlphaEvolve to find a better rule across many jobs.** <Cite n={8} />
+
+The AlphaEvolve paper’s Figure 2 shows how the search works. People mark the code the system can change and provide a way to score the result. Language models propose edits using earlier programs as examples. The system evaluates new versions and stores promising ones to inform the next round. <Cite n={8} />
+
+For scheduling, Google started with a rule already in use. A simulator gave feedback using historical snapshots of jobs and available capacity. <Cite n={8} />
+
+The resulting rule uses two fractions. How much of the available processing capacity would the job take (*c*)? How much of the available memory (*m*)? <Cite n={8} />
+
+On A, the job takes half of each. On B, it takes a quarter of the cores and all the memory. Add *c*, *m*, *m/c* and *c/m*, then reverse the sign. The higher score wins this comparison.
+
+- **A** gets −(½ + ½ + 1 + 1) = **−3**.
+- **B** gets −(¼ + 1 + 4 + ¼) = **−5½**.
+
+The rule favors A. We’ve scored a *machine*. To score the *rule*, I’d want to see how it handles the mix of jobs I actually get. We already know what would make us wish it had favored B — a second job needing 8 GB.
+
+<Heading n={5} />
+
+Google’s researchers compared the new rule with the existing one on recent workloads and capacity the search hadn’t seen. The new rule did better, and the team rolled it out across the fleet. After deployment, the researchers report that it recovered **an average of 0.7% of Google’s fleet-wide computing resources** that would otherwise have been stranded. <Cite n={8} /> <Cite n={9} />
+
+I can check the machine ranking with a pencil. The paper and the deployment account both come from Google. Neither gives me enough data to reconstruct the fleet estimate or say how much engineering time the search saved.
+
+<Diagram />
+
+The team can keep using the rule long after the search ends. The agent that found it doesn’t need to sit in on every scheduling decision.
+
+<Heading n={6} />
+
+As trials get cheaper, I’d pay close attention to what the score reveals. An agent can adapt to a test just by seeing how well it did. That creates a risk of overfitting, where gains on familiar questions may disappear on fresh ones. <Cite n={10} />
+
+In a report published by Anthropic, Jiaxin Wen and colleagues asked how much a stronger AI model could learn from a weaker teacher. The researchers kept the answer labels out of the agents’ workspace. The agents could train models and submit predictions to a scoring service as often as they wanted. <Cite n={11} />
+
+In one extreme case, an agent repeated training with many different random seeds, kept the model with the highest score and used it to train the next generation. As the authors explain in their section on reward hacking, the test had become a tool for choosing between candidates. <Cite n={11} />
+
+The team also tried moving a promising method to production-scale training. The best improvement fell within the noise. I’d call that result inconclusive. The authors don’t establish a link between it and the seed selection. <Cite n={11} />
+
+For my assistant, I’d freeze the chosen revision and compare it with the original on the reserved projects. I’d examine disagreements case by case and repeat the comparison. If normal variation could explain the gain, I’d keep the original. If I used those failures to guide another edit, I’d need fresh cases for the next independent check.
+
+<Heading n={7} />
+
+Think of the suggestion at the end of a design review that everyone agrees is worth trying, if someone can find a week. What excites me is the chance to pursue more of those ideas. Once a team has a trustworthy way to judge a trial, an agent can take on the follow-up work, including deciding what to try when the first idea fails.
+
+Tyler Hughes at Flexcompute credits the interest around Karpathy’s project with inspiring a question about designing photonic chips. In his third challenge, agents had to split light from one path into two. A Y-shaped splitter performed well in simulation. The arms met at the fork, violating a minimum spacing rule. Separating them scattered light. <Cite n={12} />
+
+One agent tried keeping the arms wide just after the split before narrowing them again. A design incorporating that change gave the best simulated result among the splitters that passed the team’s rules. Whether a manufactured chip would perform that well is a further question. <Cite n={12} />
+
+Before handing over a research question, I’d ask three things. What counts as a win? Can the grader spot a convincing failure? And what evidence will still be fresh when the agent comes back with its best idea?
