@@ -132,6 +132,7 @@ svg.lucide {flex:none;stroke-width:1.8}
 
 /* Library and saved studies */
 .library {padding-block:42px 90px}
+.library:has(> .publication-note) {padding-bottom:28px}
 .library-top {justify-content:space-between;gap:20px}
 .library-top h2 {font-weight:545;letter-spacing:-.055em;font-size:clamp(32px,2.8vw,44px)}
 .library-top h1 {font-size:clamp(39px,3.4vw,51px)}
@@ -145,6 +146,7 @@ svg.lucide {flex:none;stroke-width:1.8}
 .hint {margin:12px 0 0;color:var(--muted);font-size:15px}
 .hint a,.byline a,.about p a {color:var(--blue);text-decoration:underline;text-underline-offset:3px}
 .hint a {white-space:nowrap}
+.publication-note {margin-top:28px;text-wrap:balance}
 .filters {flex-wrap:wrap;gap:8px;margin:24px 0 28px}
 .filters :is(button,select) {font:510 14px var(--sans);color:var(--text);min-height:36px;padding-inline:17px;border:var(--rule);border-radius:32px}
 .filters :is(button,select):hover {border-color:var(--blue)}
@@ -470,6 +472,7 @@ form button+button {margin-left:20px}
   .library {padding-block:30px 65px}
   .library-top {align-items:stretch;flex-direction:column;gap:17px}
   .library-top :is(h1,h2) {font-size:31px}
+  .publication-note {border-top:var(--rule);padding-top:28px}
   .search {width:100%;height:45px}
   .search input {font-size:16px}
   .search kbd {display:none}

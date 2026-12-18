@@ -145,8 +145,9 @@ test("static reading without JavaScript, published routes only", async ({browser
     if (path === "/") {
       await expect(page.locator(".feature a")).toHaveAttribute("href", "/studies/" + tuning);
       await expectCompleteLibrary(page);
-      await expect(page.locator("#library")).toContainText("Researched with AI agents and checked against public sources");
-      await expect(page.getByRole("link", {name: "How I publish"})).toHaveAttribute("href", "/about#method");
+      const note = page.locator("#library .grid ~ .publication-note");
+      await expect(note).toContainText("Researched with AI agents and checked against public sources");
+      await expect(note.getByRole("link", {name: "How I publish"})).toHaveAttribute("href", "/about#method");
     }
     if (path === "/about") {
       await expect(page.getByRole("link", {name: "Stephen Sequenzia"})).toHaveAttribute("href", "https://sequenzia.com/");

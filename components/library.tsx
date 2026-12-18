@@ -133,9 +133,7 @@ export function Library({ savedOnly = false }: { savedOnly?: boolean }) {
           {query ? <button aria-label="Clear search" onClick={() => { filter("", tag); input.current?.focus(); }}><X size={17}/></button> : <kbd>/</kbd>}
         </div>}
       </div>
-      {savedOnly
-        ? <p className="hint">Bookmarks stay in this browser. You can save studies without signing in.</p>
-        : <p className="hint">Researched with AI agents and checked against public sources. <Link href="/about#method">How I publish</Link></p>}
+      {savedOnly && <p className="hint">Bookmarks stay in this browser. You can save studies without signing in.</p>}
       {all.length > 0 && <div className="filters" role="group" aria-label="Filter research">
         {["", ...tags].map(t => <button key={t} aria-pressed={tag === t} onClick={() => filter(query, t === tag ? "" : t)}>{t || "All topics"}</button>)}
         {publishedFormats.length > 1 && <select aria-label="Filter by format" value={format}
@@ -157,6 +155,9 @@ export function Library({ savedOnly = false }: { savedOnly?: boolean }) {
         {all.length === 0 ? <><h2>No saved studies yet</h2><Link className="inline" href="/#library">Explore the library</Link></>
           : <><h2>No matching studies</h2><button className="inline" onClick={() => { filter("", "", ""); input.current?.focus(); }}>Clear search and filters</button></>}
       </div>}
+      {!savedOnly && <p className="hint publication-note">
+        Researched with AI agents and checked against public sources. <Link href="/about#method">How I publish</Link>
+      </p>}
     </section>
   );
 }
