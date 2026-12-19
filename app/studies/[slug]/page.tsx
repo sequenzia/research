@@ -1,7 +1,7 @@
 import type { ComponentProps } from "react";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, ArrowUpRight, BookOpen, Clock3, MessageCircle } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, BookOpen, CirclePlay, Clock3, MessageCircle } from "lucide-react";
 import { Discussion } from "@/components/discussion";
 import { Outline } from "@/components/outline";
 import { SourcePreview } from "@/components/source-preview";
@@ -72,7 +72,18 @@ export default async function Article(props: Props) {
                 <span className="duration"><Clock3 size={15}/>{study.minutes} min read</span>
               </span>
             </div>
-            <div className="question"><span className="sr">Research question </span><p>{study.question}</p></div>
+            <div className="question">
+              <span className="sr">Research question </span>
+              <p>{study.question}</p>
+              {study.video && (
+                <div className="study-video">
+                  <a href={`https://www.youtube.com/watch?v=${study.video.youtubeId}`}>
+                    <CirclePlay size={21} aria-hidden="true"/>Watch on YouTube<ArrowUpRight size={15} aria-hidden="true"/>
+                  </a>
+                  <small>AI-generated video · {study.video.duration}</small>
+                </div>
+              )}
+            </div>
           </div>
           <StudyMark art={study.art}/>
         </header>

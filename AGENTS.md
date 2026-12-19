@@ -29,6 +29,7 @@ Never present a proposal, a hypothetical figure or an observation as a measureme
 - Before owner review, have agents that did not write the draft [check each material claim](SETUP.md#validate-a-draft) against its source or artifact.
 - Prepare a private draft using the [owner guide](SETUP.md). Include the public links and the date you actually checked them. Wait for owner approval before adding a study to tracked files or the publication list.
 - A video accompanies a piece and never replaces it. Script it from the approved text, label it as AI-generated and add no claim the text does not make.
+- Publish owner-approved Sequenzia Research videos on [@sequenzia](https://www.youtube.com/@sequenzia). Verify the handle in YouTube Studio before uploading, then link the public video from its study.
 
 ## Develop and preview
 

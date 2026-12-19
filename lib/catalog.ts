@@ -32,6 +32,7 @@ export type Study = {
   basis: [Basis, ...Basis[]];
   reviewed: string;
   minutes: number;
+  video?: { youtubeId: string; duration: string };
   question: string;
   finding: string;
   outline: string[];
@@ -362,6 +363,7 @@ export const studies: Study[] = [
   {
     id: "sr-007", slug: "what-is-autonomous-research", format: "study", program: "autonomous-research", art: "autonomy",
     title: "What is autonomous research?",
+    video: { youtubeId: "PO1gosRONdU", duration: "11:10" },
     summary: "I use Andrej Karpathy’s autoresearch and Google’s AlphaEvolve to show how the tests we choose shape the ideas an AI agent pursues.",
     tags: ["AI agents", "Evaluation"],
     credits: {

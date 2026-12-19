@@ -187,6 +187,13 @@ test("static reading without JavaScript, published routes only", async ({browser
     if (!path.startsWith("/studies")) continue;
     const study = studies.find(s => path === "/studies/" + s.slug)!;
     await expect(page.locator("article.study")).toHaveAttribute("data-format", study.format);
+    const video = page.getByRole("link", { name: "Watch on YouTube" });
+    if (study.video) {
+      await expect(video).toHaveAttribute("href", `https://www.youtube.com/watch?v=${study.video.youtubeId}`);
+      await expect(page.locator(".study-video")).toContainText(`AI-generated video · ${study.video.duration}`);
+    } else {
+      await expect(video).toHaveCount(0);
+    }
     if (study.format === "deep-dive") await expect(page.locator(".study-title .eyebrow")).toContainText("Deep Dive");
     await expect(page.locator(".prose h2[id]")).toHaveText(study.outline);
     expect(study.reviewed).toMatch(/^[A-Z][a-z]+ \d{1,2}, \d{4}$/);
@@ -279,6 +286,11 @@ for (const width of [320, 390, 768, 1280]) {
     await page.goto("/studies/" + autonomy);
     await page.evaluate(() => document.fonts.ready);
     await checkWidth(page);
+    const watch = page.getByRole("link", { name: "Watch on YouTube" });
+    await expect(watch).toBeVisible();
+    await expect(watch).toHaveAttribute("href", "https://www.youtube.com/watch?v=PO1gosRONdU");
+    await expect(page.locator(".study-video")).toContainText("AI-generated video · 11:10");
+    await expect(page.locator("iframe")).toHaveCount(0);
     const figure = page.locator(".figure-art");
     await expect(figure).toHaveAccessibleName(/AlphaEvolve uses simulated results/);
     const art = await page.request.get("/art/autonomy");

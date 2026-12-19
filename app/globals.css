@@ -255,6 +255,10 @@ footer a:first-child {margin-right:auto;font-weight:600;color:var(--ink)}
 .question {grid-area:3/1/4/-1;width:51%;padding-bottom:56px}
 .question span {text-transform:uppercase}
 .question p {font:420 clamp(18px,1.49vw,22px)/1.45 var(--sans);letter-spacing:-.019em;color:var(--text);max-width:27em;text-wrap:pretty}
+.study-video {display:flex;align-items:center;flex-wrap:wrap;gap:0 16px;margin-top:14px}
+.study-video a {display:inline-flex;align-items:center;gap:7px;min-height:44px;color:var(--blue);font-weight:550}
+.study-video a:hover {text-decoration:underline;text-underline-offset:4px}
+.study-video small {color:var(--text);font-size:14px}
 .study-title .study-mark {position:relative;grid-area:1/1/5/-1;justify-self:end;width:50%;right:-2%}
 .reading-grid > .study-title::after {
   content:"";grid-area:5/1/6/-1;margin-inline:calc(-1 * var(--gutter));min-height:68px;
