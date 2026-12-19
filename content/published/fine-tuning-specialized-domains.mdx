@@ -1,0 +1,439 @@
+<Heading n={1} />
+
+1. **What is missing?** A model can lack facts, a skill whose output can be checked, or a behavior inside a control loop. In my reading, each of the three fields below leans toward one of these, and chip design spans two.
+2. **Where will checked data come from?** Astronomy rewrote its literature into graded questions. One chip-design team checked generated Verilog against a testbench before reinforcement learning. Guidance, navigation and control (GNC) teams generated demonstrations with solvers and rule-based pilots.
+3. **What will the tuned model be compared against?** The untuned base scored the same way, a model without the domain training given the same documents, and a simple non-language baseline where one exists. Of the cases I followed, I found only ChipNeMo <Cite n={1} /> giving retrieval to both its tuned model and a general-purpose model of the same size.
+
+<Diagram />
+
+**Scope and method.** This is a review of public sources. I chose three fields: astronomy, chip design, and GNC with aerospace engineering. The GNC coverage is limited to civil and scientific work. I cite a few results from other fields where they are the only controlled evidence I found for a decision. The focus is language models, with a short note on retrieval models. Study results are attributed to their authors, calculations show their inputs and every test I suggest is a proposal. No training runs were performed. The mechanics of the training methods are in the companion piece, [Fine-tuning open-weight models](/studies/fine-tuning-open-weight-models), and are not repeated here.
+
+<Heading n={2} />
+
+<table className="comparison">
+  <caption>Three fields and what each asks of a model</caption>
+  <thead>
+    <tr><th scope="col">Field and what the model must do</th><th scope="col">Where training data came from</th><th scope="col">How output was checked</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Astronomy: recall and explain what the literature says</th><td data-label="Where training data came from">About 250,000 arXiv preprints, nearly 30,000 Wikipedia articles and about 800 textbooks, then synthetic questions (de Haan et al. <Cite n={2} />)</td><td data-label="How output was checked">Multiple-choice questions drawn from review articles</td>
+    </tr>
+    <tr>
+      <th scope="row">Chip design: answer engineers’ questions and write code that works</th><td data-label="Where training data came from">Internal code and documents (Liu et al. <Cite n={1} />); GitHub Verilog, described by one model and re-solved with reasoning by a teacher model (Zhu et al. <Cite n={3} />)</td><td data-label="How output was checked">Expert-written questions, human grading, and simulation of generated code</td>
+    </tr>
+    <tr>
+      <th scope="row">GNC and aerospace: issue control commands or set up a simulation</th><td data-label="Where training data came from">Optimal-control solvers (Zucchelli et al. <Cite n={4} />); logs from a rule-based pilot (Carrasco et al. <Cite n={5} />); simulation setups kept only if they ran (Dong et al. <Cite n={6} />)</td><td data-label="How output was checked">Closed-loop simulation and solver runs</td>
+    </tr>
+  </tbody>
+</table>
+
+The third row needs a caveat. I found a usable public record for language models tuned to act in GNC. I did not find one for a GNC knowledge assistant tuned on documents. The fullest open release of that kind I found is ESA’s satellite-communications model, whose model card <Cite n={7} /> reports 78.59 to 80.15 on its own multiple-choice set against the untuned 8B base, and a small drop, 81.35 to 80.95, on a neighboring one. The card lists multiple-choice data among its training data, so I cannot rule out overlap with that test set.
+
+### Retrieval, tuning or both
+
+For facts, the controlled comparisons I found favor retrieval over plain tuning. Ovadia et al. <Cite n={8} /> tested three 7B models on questions about events after their training cutoff. Mistral-7B scored 0.481 untuned, 0.875 with retrieval, 0.504 after continued pretraining on the raw articles and 0.588 after continued pretraining on ten paraphrases of each passage. Their sources were all Wikipedia, which the authors list as a limit.
+
+Tuning closes most of the gap when the training set is rewritten many times over. Yang et al. <Cite n={9} /> turned a 1.3-million-token corpus into 455 million synthetic tokens and raised closed-book accuracy from 39.49% to 56.22%. The untuned base with retrieval scored 60.35%, and the tuned model with retrieval scored 62.60%. Training on the raw 1.3 million tokens lowered accuracy to 38.15%. Kujanpää et al. <Cite n={10} /> report closed-book scores close to retrieval on four small corpora with a method they call prompt distillation, after generating 30 training questions per test question. Plain supervised tuning on the same questions scored lower: 75.9 against 86.3 for retrieval, with Llama-3-8B-Instruct on one corpus.
+
+In my reading the sources disagree less than they seem to. They differ in what “fine-tuning” means and in how much synthetic data was generated. None of these studies tested on an engineering corpus where equations, tables and units carry the facts, so carrying their results to one is an assumption.
+
+ChipNeMo is the one followed case with both arms. Its chatbot benchmark has 88 questions with reference answers written by designers, graded by people on a 7-point scale. Liu et al. <Cite n={1} /> report in their text that retrieval improved their tuned 70B model by 0.56 points and the general-purpose LLaMA2-70b-Chat by 2.05, and that the tuned model led by 3.31 points without retrieval and by 1.81 with it. Those figures match, to within 0.01, one of the four tuned 70B variants in their Table 14, though the text names a different variant. Recomputed for that variant, retrieval closed (3.31 − 1.81) ÷ 3.31 = 45% of the gap that tuning had opened. Across the four variants in the table the share is 45%, 53%, 58% and 61%.
+
+The retriever can be tuned too. ChipNeMo fine-tuned a small embedding model “with 3000 domain specific auto-generated samples” and reports that this “improves the retriever hit rate by 30% over a pre-trained state-of-the-art retriever”.
+
+<aside className="note">
+
+**A cheap diagnostic I would run.** Re-run failures with ideal evidence and an example of the correct action. If this fixes the problem at acceptable cost, keep that baseline. If errors persist, label which missing behavior a weight update should change.
+
+</aside>
+
+<Heading n={3} />
+
+I organize the methods by two independent choices: what the model learns from, and which weights change. The framing is mine. The rows are sourced.
+
+<table className="comparison">
+  <caption>Training signals and where a followed case used each</caption>
+  <thead>
+    <tr><th scope="col">Learns from</th><th scope="col">Method</th><th scope="col">Where a followed case used it</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Raw domain text</th><td data-label="Method">Continued pretraining: more training on domain documents with the “autoregressive language modeling objective” of pretraining (Liu et al. <Cite n={1} />)</td><td data-label="Where a followed case used it">ChipNeMo; the AstroLLaMA and AstroSage models; the analog-circuit study</td>
+    </tr>
+    <tr>
+      <th scope="row">Prompt and ideal-response pairs</th><td data-label="Method">Supervised fine-tuning (SFT)</td><td data-label="Where a followed case used it">Every case in the results table below except the 2023 AstroLLaMA</td>
+    </tr>
+    <tr>
+      <th scope="row">A stronger model’s outputs</th><td data-label="Method">Distillation (Hinton et al. <Cite n={11} />). In the followed cases the teacher writes responses and the student runs SFT on them</td><td data-label="Where a followed case used it">Zhu et al. <Cite n={3} /> for Verilog; Zhou et al. <Cite n={12} /> for controller design</td>
+    </tr>
+    <tr>
+      <th scope="row">Better-versus-worse pairs</th><td data-label="Method">Preference optimization such as DPO (Rafailov et al. <Cite n={13} />)</td><td data-label="Where a followed case used it">Wan et al. <Cite n={14} /> for aviation training</td>
+    </tr>
+    <tr>
+      <th scope="row">A test, checker or simulator</th><td data-label="Method">Reinforcement learning with verifiable rewards. GRPO (Shao et al. <Cite n={15} />) is one algorithm for it</td><td data-label="Where a followed case used it">Sharifi et al. <Cite n={16} /> for drone deconfliction, with GRPO; Zhu et al. for Verilog, with a variant they call adaptive DAPO; Xue et al. <Cite n={17} /> for aircraft deconfliction, with vanilla policy gradient on GPT-2</td>
+    </tr>
+    <tr>
+      <th scope="row">A reward model trained on human preferences</th><td data-label="Method">RLHF (Ouyang et al. <Cite n={18} />)</td><td data-label="Where a followed case used it">None of the followed cases</td>
+    </tr>
+  </tbody>
+</table>
+
+GRPO samples a group of outputs for each question and scores each against the group, which removes the separate critic model that PPO trains (Shao et al. <Cite n={15} />). The companion piece covers [the preference methods](/studies/fine-tuning-open-weight-models#section-12), [GRPO](/studies/fine-tuning-open-weight-models#section-13) and [distillation](/studies/fine-tuning-open-weight-models#section-15) in detail.
+
+The second axis is which weights move. Full fine-tuning updates all of them. LoRA (Hu et al. <Cite n={19} />) freezes the base and trains two small matrices beside each chosen projection.
+
+```text
+For a 4,096 × 4,096 projection at rank 16:
+trained scalars = 16 × (4,096 + 4,096) = 131,072
+full matrix     = 4,096 × 4,096       = 16,777,216
+share           = 131,072 ÷ 16,777,216 = 0.78%
+```
+
+QLoRA (Dettmers et al. <Cite n={20} />) also stores the frozen base at 4 bits to save memory. One followed team tried quantization “to reduce model size and inference time” and discarded it “due to performance degradation”, without saying how much (Carrasco et al. <Cite n={5} />).
+
+The two axes combine freely, and builders stack stages. The AstroSage recipe is continued pretraining, then SFT, then a weight merge. The Verilog recipe is distillation, then reinforcement learning. A merge combines task-specific models “without performing additional training” (Yadav et al. <Cite n={21} />). My advice is to treat any merged model as a new model and evaluate it again.
+
+<Heading n={4} />
+
+**Measure the base on the field first.** The AstroSage team chose Llama-3.1-8B partly because it had the best astronomy recall among 8B models in the group’s earlier benchmarks (de Haan et al. <Cite n={2} />). The earlier diagnosis by Pan et al. <Cite n={22} /> found that continued pretraining on astronomy papers clearly helped only the 70B model, by 2.1 points on their base-model scoring (76.0 against 73.9), and wrote that “specialized LLMs might not necessarily improve performance, especially for smaller models.”
+
+**A larger general model can still win.** In the 2026 rescoring by de Haan et al. <Cite n={23} />, the tuned 8B model scored 81.9 and the untuned Llama 3.1 70B scored 82.5. Lin et al. <Cite n={24} /> trained an 8B model on a trillion tokens of synthetic text generated from Wikipedia. It beat Llama 3.1 405B on SimpleQA, 23.5 against 17.1. It gained over its own base on NaturalQuestions and TriviaQA and still trailed the 405B model there, 31.2 against 41.5 and 68.5 against 82.7.
+
+**An adjacent specialist may not transfer.** The authors of APBench, an astrodynamics and space-engineering benchmark, report <Cite n={25} /> that the astronomy-tuned AstroLLaMA’s “performance suffers” on space-engineering questions, which they link to the benchmark’s emphasis on calculation.
+
+**Base, instruction or reasoning checkpoint.** In my reading three results point the same way, though they do not test the same choice:
+
+- Jindal et al. <Cite n={26} /> continued pretraining Llama 3 8B on news. The instruction-tuned checkpoint lost up to 10 points of instruction following at one billion tokens. The base checkpoint showed “minimal quality degradation”. Adding the difference between the instruction and base weights back to the pretrained base beat pretraining the instruction model directly, by about 5 points on average at one billion tokens.
+- Wu et al. <Cite n={27} /> tuned instruction checkpoints directly on 2,000 general examples. Qwen-3-4B’s average moved from 68.0 to 65.7. Tuning the base and grafting the change onto the instruction model gave 69.4. Direct tuning slightly raised the average for three of their seven models, and the graft scored higher than direct tuning for all seven.
+- In analog-circuit design, Chen et al. <Cite n={28} /> ran an ablation in which SFT lowered the reasoning model QwQ-32B from 80.78% to under 75% on their benchmark. They started from an instruction model.
+
+For a reasoning checkpoint that you do keep, pin thinking mode, response budget and stop tokens before comparing. In my reading, a truncated baseline can make a shorter tuned response look like a quality gain.
+
+**License and size.** Check the license on the weights, not the paper. The spacecraft-control weights on Hugging Face declare no license <Cite n={29} />. For whether a model fits one card, the companion piece works through [the memory arithmetic](/studies/fine-tuning-open-weight-models#section-19). A Qwen3-8B base with a rank-32 adapter on seven projections has a planning floor of 17.78 GB at BF16. At a flat 4 bits it is 5.49 GB, or about 7.4 GB if the untied embedding and output head stay in BF16. All three figures are before activations. MLX LM <Cite n={30} /> runs on Apple silicon and documents LoRA and quantized LoRA <Cite n={31} />.
+
+<Heading n={5} />
+
+### Start with rights
+
+The obvious text for a field may be off limits. AIAA’s rights page <Cite n={32} /> says no content on its website or research platform “may be used, in whole or in part, to train, fine-tune, develop, or improve any artificial intelligence or machine learning model” without AIAA’s prior express written permission. ECSS, the European space standards body, states <Cite n={33} /> that “No ECSS document may be reproduced in any form without the explicit consent of ESA”, and grants that consent to its members and their contractors. That statement covers reproduction. Reading it as a limit on training is my inference.
+
+What remains open is narrower. NASA’s STI Program says <Cite n={34} /> documents on its site “are not protected by copyright unless noted”, and each record’s metadata carries its own copyright information. arXiv papers carry a license chosen per paper <Cite n={35} />. I would filter on both.
+
+Several followed cases did not release their data. Chen et al. <Cite n={28} /> built theirs from 20 textbooks obtained “legitimately for only academic use” and do not distribute the textbook files or the pretraining corpus. ChipNeMo’s internal corpus of 23.1 billion tokens is proprietary (Liu et al. <Cite n={1} />). The AstroSage team offers its dataset-preparation and training code “upon reasonable request” (de Haan et al. <Cite n={2} />).
+
+### Parse documents with a tool you have tested
+
+Most of the AstroSage corpus and the cosmosage corpus were converted with Nougat (de Haan et al. <Cite n={2} />; de Haan <Cite n={36} />). On arXiv pages, Blecher et al. <Cite n={37} /> report Nougat at F1 76.5 on mathematical expressions against 9.7 for a GROBID pipeline. They also report that the model “degenerates into repeating the same sentence” on 1.5% of test pages, and more often on documents outside its training domain.
+
+Later benchmarks test other versions and metrics. olmOCR’s benchmark <Cite n={38} /> scores Marker v1.7.5 at 76.0 on arXiv math. OmniDocBench <Cite n={39} /> scores Marker v1.2.3 at 17.6 and Nougat at 15.1 on English formulas, with a different metric. I would test two or three parsers on a sample of the team’s own documents and read the output.
+
+### Generate, then filter hard
+
+<table className="comparison">
+  <caption>What four cases generated, filtered and kept</caption>
+  <thead>
+    <tr><th scope="col">Case</th><th scope="col">Generated and kept</th><th scope="col">Filter</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">AstroSage-8B (de Haan et al. <Cite n={2} />)</th><td data-label="Generated and kept">More than 11 million synthetic question-answer pairs. Kept: 8.8 million.</td><td data-label="Filter">A model graded four qualities; only perfect scores in all four passed</td>
+    </tr>
+    <tr>
+      <th scope="row">Verilog (Zhu et al. <Cite n={3} />)</th><td data-label="Generated and kept">About 150,000 description-code pairs. Kept: 87,000.</td><td data-label="Filter">Kept problems that two untuned models fail, required the original code to synthesize, and removed anything too similar to the VerilogEval and RTLLM benchmarks</td>
+    </tr>
+    <tr>
+      <th scope="row">CFD setup (Dong et al. <Cite n={6} />)</th><td data-label="Generated and kept">More than 100,000 variations of 16 cases. Kept: 28,716.</td><td data-label="Filter">Ran each; dropped runtime errors, divergence and runs over 72 hours</td>
+    </tr>
+    <tr>
+      <th scope="row">Orbit transfer (Zucchelli et al. <Cite n={4} />)</th><td data-label="Generated and kept">Shooting-method solver trajectories; the optimizer converged 88.4% of the time. Kept: 1,600 trajectories of 500 steps, tuned in subsets of 25 to 1,600.</td><td data-label="Filter">Dropped solves that did not converge or that took 0 or 2 revolutions</td>
+    </tr>
+  </tbody>
+</table>
+
+Each of the first three cases discarded part of what it generated. Recomputed, the share is at least 1 − 8.8 ÷ 11 = 20% for AstroSage-8B, 1 − 87 ÷ 150 = 42% for Verilog and at least 1 − 28,716 ÷ 100,000 = 71% for CFD.
+
+A filter is not proof of correctness. Chen et al. sampled 500 of their training items and judged 91.00% correct. Cheng et al. <Cite n={40} /> had people check pairs written by a 7B model and found 73.5% to 81.0% accurate. The model card for AstroSage-70B <Cite n={41} /> notes that its Q&A training set “was found to have a non-trivial proportion of references to "the article" or "the text"”, a trace of how the questions were generated.
+
+Two findings on what to generate:
+
+- **Cover each fact.** Mecklenburg et al. <Cite n={42} /> found that generating more questions per document still left about 20% of facts with no question. Extracting facts first and generating per fact gave steadier gains.
+- **Vary the form.** Lin et al. <Cite n={24} /> found that paraphrases and synthetic questions stopped helping as volume grew, while more varied rewrites kept helping. Yang et al. report the same for rephrasing.
+
+### Use a solver or simulator if the field has one
+
+In my reading the GNC cases sidestep the rights problem and tie correctness to the program that generated the data. That program can be imperfect: the rule-based pilot behind the spacecraft data missed its target by 36.43 m on average in the one scenario reported.
+
+Zucchelli et al. <Cite n={4} /> report that “With data from only 3 trajectories, a fine-tuned Llama-2-13B is capable of stabilizing” a spring system, and sweep up to 3,000. Carrasco et al. <Cite n={5} /> recorded a rule-based pilot in Kerbal Space Program and tuned on 10, 25 and 50 flights. Sharifi et al. <Cite n={16} /> collected “over 38K state–action samples” from an open air-traffic simulator “in under 10 minutes”.
+
+A teacher model’s outputs carry its errors too. The Verilog model RTLCoder <Cite n={43} /> was trained on 27,000 samples written by GPT-3.5 that were checked for syntax only, and its authors say the set “cannot guarantee that every data sample is functionally correct”.
+
+### Split before you generate
+
+I would hold out by document, by entity or by date, and remove benchmark material from the training set. Two followed cases did the second, and a third cleaned its test set instead:
+
+- AstroSage excluded the review articles that its benchmark was written from (de Haan et al. <Cite n={2} />).
+- Zhu et al. <Cite n={3} /> removed training samples with Rouge-L similarity above 0.5 to any benchmark problem.
+- Chen et al. <Cite n={28} /> found 76 benchmark items with near variants in their training data and dropped them from the test set.
+
+A split does not catch everything. A quantum-field-theory study outside my three fields found, only after training, that in a small number of problems the conventions its problem generator wrote gave away part of the solution. Correcting them lowered validation performance from about 60 to 54 (Woodward et al. <Cite n={44} />).
+
+In my reading two aviation cases show what a weak comparison looks like. Wan et al. <Cite n={14} /> drew their test items by random sampling from their training dataset and report no untuned baseline. Wang et al. <Cite n={45} /> measured their headline gain against a rule-based extractor, not against the untuned model.
+
+<Heading n={6} />
+
+### Continued pretraining: large corpus or none
+
+Three followed cases report what continued pretraining did by itself.
+
+<table className="comparison">
+  <caption>What continued pretraining did in three cases</caption>
+  <thead>
+    <tr><th scope="col">Case</th><th scope="col">Corpus</th><th scope="col">Result of continued pretraining</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">ChipNeMo, 13B (Liu et al. <Cite n={1} />)</th><td data-label="Corpus">Internal, 23.1 billion tokens, plus a public mix-in</td><td data-label="Result of continued pretraining">Average of four internal benchmarks 47.1 to 57.7, with the original tokenizer, full tuning and no SFT</td>
+    </tr>
+    <tr>
+      <th scope="row">AstroLLaMA-3-8B-AIC (Pan et al. <Cite n={22} />)</th><td data-label="Corpus">Abstracts, introductions and conclusions of astronomy papers</td><td data-label="Result of continued pretraining">72.0 to 71.9 on base-model scoring; the 70B model rose from 73.9 to 76.0 on the same corpus</td>
+    </tr>
+    <tr>
+      <th scope="row">Analog circuits, 32B (Chen et al. <Cite n={28} />)</th><td data-label="Corpus">7.26 million tokens from 20 textbooks</td><td data-label="Result of continued pretraining">68.92 to 70.96 alone; SFT 81.88, both 82.05</td>
+    </tr>
+  </tbody>
+</table>
+
+Chen et al. conclude that adding continued pretraining to SFT “yields only a marginal 0.17 percentage-point improvement”. In my reading that fits the field-independent result above. Raw text from a 7.26-million-token corpus added little after SFT, and Yang et al. reached their gain with a 350-fold expansion (455 million ÷ 1.3 million tokens), with accuracy rising log-linearly along the way.
+
+The stage has a cost. ChipNeMo’s authors report “a slight degradation in performance on open-domain academic benchmarks”. In astronomy, the 8B model trained by continued pretraining and SFT fell below Meta’s instruction model on five of six general benchmarks. Merging in 25% of Meta’s instruction weights let the team “recover much of this performance deficit”, and they report that “The only notable performance decrease occurred in IF-EVAL” (de Haan et al. <Cite n={2} />). A control run suggested that the merge’s gain on the astronomy benchmark “transferred general question-answering capabilities rather than domain-specific knowledge.”
+
+The companion piece reports a related result. When Thinking Machines <Cite n={46} /> mid-trained Qwen3-8B on internal documents, mixing in at least 30% chat data preserved most instruction following, but no mix, even 100% chat data, kept the original IF-eval score. On-policy distillation from the original model then recovered nearly all of it. So I would not expect a later SFT stage alone to restore general instruction following.
+
+### Supervised fine-tuning: where most of the gain came from
+
+In the analog-circuit ablation, SFT alone moved the score from 68.92 to 81.88, and regularizing toward the starting model brought it to 84.59 (Chen et al. <Cite n={28} />). Two rows deserve attention. Trained on general reasoning data only, the model scored 79.93. Trained on analog data only, it scored 82.81. Recomputed against the full gain of 84.59 − 68.92 = 15.67 points, those are 11.01 points (70%) and 13.89 points (89%). The two gains add to 24.90 points against 15.67 for the mix, so they overlap. Adding the analog data to the general data added 84.59 − 79.93 = 4.66 points. In my reading a large part of the headline gain comes from general reasoning data, which the authors read differently, and a general-data arm belongs in any ablation.
+
+SFT can also undo a model. For their 8B model, Pan et al. <Cite n={22} /> found that continued pretraining left the base-model score unchanged (72.0 to 71.9). After their SFT, the same model scored 61.8 under full-instruct scoring, against 72.9 for Meta’s instruction model scored the same way. They blamed a set of “only 30,000 Q&As, many of which pertain to open-source Q&As with little relevance to astronomy.” They also write: “We have attempted to improve performance by varying training hyperparameters, but without success.”
+
+Three smaller findings from the followed cases:
+
+- **Stop early.** ChipNeMo’s model “rapidly exhibited signs of overfitting” after more than one epoch on its domain instructions (Liu et al. <Cite n={1} />). The CFD model’s pass rate “peaked at 82.6% after two epoches, then declined slightly” (Dong et al. <Cite n={6} />).
+- **Mix in general data.** ChipNeMo blended its 1,430 domain instructions with 128,000 general chat samples.
+- **Put the reasoning in the target.** Training the CFD model on targets that include step-by-step reasoning raised its first-try pass rate from 61.7% to 82.6% (Dong et al. <Cite n={6} />). In the controller-design study, a 1.5B student distilled from reasoning traces scored 54.2% to 69.4% across problem sizes, while the same student trained on answers alone scored 0.0% at three and four degrees of freedom (Zhou et al. <Cite n={12} />).
+
+### Distillation and reinforcement learning: when output can be verified
+
+The Verilog case shows both stages with their training costs. Zhu et al. <Cite n={3} /> started from Qwen2.5-Coder-7B-Instruct, distilled from a reasoning teacher, then ran reinforcement learning against a testbench.
+
+<table>
+  <caption>Verilog scores and training GPU-hours by stage, from Zhu et al.</caption>
+  <thead>
+    <tr><th scope="col">Stage</th><th scope="col">VerilogEval v1-Human pass@1</th><th scope="col">RTLLM v1.1 pass@1</th><th scope="col">A100 GPU-hours</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Untuned</th><td>31.9</td><td>32.2</td><td>—</td>
+    </tr>
+    <tr>
+      <th scope="row">After distillation</th><td>65.7</td><td>57.4</td><td>8 × 78 = 624</td>
+    </tr>
+    <tr>
+      <th scope="row">After reinforcement learning</th><td>69.9</td><td>72.9</td><td>16 × 127 = 2,032</td>
+    </tr>
+  </tbody>
+</table>
+
+Recomputed, reinforcement learning took 2,032 ÷ 2,656 = 77% of the training GPU-hours and added 4.2 and 15.5 points. That total leaves out generating the data with the teacher models. The authors note that the method depends on a teacher, which “poses greater challenges in specialized domains where the teacher model’s performance is suboptimal”.
+
+Reinforcement learning did not always beat SFT. In the drone-deconfliction study (Sharifi et al. <Cite n={16} />) the untuned model chose the right action 27% of the time, SFT reached 88% and GRPO, started from the untuned model, reached 53%. In the quantum-field-theory study (Woodward et al. <Cite n={44} />), SFT scored higher on the synthetic tasks. Reinforcement learning scored higher out of distribution: clearly on two human-adapted sets (25.0 against 19.5; 14.4 against 10.1), and narrowly on the private benchmark the authors call “our cleanest measure of generalization” (31.4 ± 1.4 against 29.0 ± 1.5). Reinforcement learning took 640 H200 GPU-hours. Each SFT run took 1 to 5 hours on four H200s, plus 4 × 36 = 144 GPU-hours to generate traces from three teacher models. I would run SFT or distillation first and add reinforcement learning only where a verifier exists and the held-out score still falls short.
+
+<Heading n={7} />
+
+In my reading the sources agree on a size effect. LoRA comes close to full tuning on small and medium supervised datasets when rank and target layers are set well. It falls further behind as the data grows, most clearly in continued pretraining on billions of tokens.
+
+ChipNeMo ran a direct test for continued pretraining at 13B (Liu et al. <Cite n={1} />, Table 13).
+
+<table>
+  <caption>ChipNeMo at 13B: LoRA against full continued pretraining, from Liu et al., Table 13</caption>
+  <thead>
+    <tr><th scope="col">Setting</th><th scope="col">Chip design</th><th scope="col">MMLU</th><th scope="col">Code</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">No continued pretraining</th><td>47.1</td><td>55.4</td><td>18.9</td>
+    </tr>
+    <tr>
+      <th scope="row">LoRA, 26.4M parameters</th><td>49.0</td><td>55.0</td><td>13.0</td>
+    </tr>
+    <tr>
+      <th scope="row">LoRA, 211.2M parameters</th><td>49.6</td><td>54.2</td><td>15.3</td>
+    </tr>
+    <tr>
+      <th scope="row">Full</th><td>57.7</td><td>54.0</td><td>27.2</td>
+    </tr>
+  </tbody>
+</table>
+
+ChipNeMo’s adapters sat on the fused query-key-value projection of each attention layer. In supervised and reinforcement-learning runs, Thinking Machines <Cite n={47} /> found that attention-only LoRA underperformed MLP-only LoRA even at roughly matched parameter counts, and that adding attention to the MLP adapters gave no further gain. The same post says LoRA underperforms “in settings that resemble pre-training”. So in my reading this table shows a narrowly placed adapter losing in a pretraining-sized run, where Thinking Machines expects LoRA to trail anyway. It does not show what a better-placed adapter would do.
+
+Biderman et al. <Cite n={48} /> studied code and math instruction tuning and continued pretraining on Llama-2-7B, including a 20B-token regime. Standard low-rank settings learned less than full tuning but preserved more unrelated capability. Higher ranks closed most of the gap in instruction tuning but not in continued pretraining. On about 100,000 code examples, ranks 16 and 64 reached 0.358 and 0.417 on HumanEval against 0.497 for full tuning, and rank 256 matched it.
+
+On small supervised sets the gap is small. O’Neill et al. <Cite n={49} /> matched LoRA against full tuning on 9 models, 4 datasets and 2 batch sizes, each with 5,000 examples for one epoch. Full tuning was at or below LoRA on validation loss in all 72 comparisons, yet LoRA recovered a median 98% of full tuning’s improvement. Thinking Machines put the boundary in terms of capacity: LoRA matched full tuning on “small-to-medium-sized instruction-tuning and reasoning datasets”, and “For datasets that exceed LoRA capacity, LoRA underperforms FullFT.”
+
+**Rank.** In a rank sweep on Qwen3-4B and Qwen3-8B with two of their four datasets (5,000 examples, one epoch), O’Neill et al. found validation-loss gains from rank flattened near 64. Biderman et al. needed rank 256 for code and found rank 64 enough to approach full tuning for math on a larger dataset, which they attribute to a smaller domain shift. In my reading the useful rank grows with how far the task sits from pretraining and, on Thinking Machines’ capacity argument, with how much the data must teach.
+
+The two GNC cases that report a rank used small ones: 8 for drone deconfliction, with training data drawn from over 38,000 rule-labelled samples, and 16 for spacecraft pursuit, on 10 to 50 pilot flights with only the last two layers trainable. The solver-trained study does not report its rank.
+
+**LoRA does not make forgetting go away.** Biderman et al. found it preserved more. O’Neill et al. found instruction following eroded with extra epochs under both methods. Liang and Yang <Cite n={50} /> measure forgetting, as pretraining loss on RoBERTa models, under both LoRA and full tuning, and recover part of it by scaling the update back toward the base. I would measure retention either way.
+
+The astronomy series does not settle this question. Its first model used 4-bit LoRA (Nguyen et al. <Cite n={51} />), and its later ones appear to have used full tuning, on different data. The companion piece covers [LoRA variants, placement and learning rate](/studies/fine-tuning-open-weight-models#section-8).
+
+<Heading n={8} />
+
+### Same prompt effort for both models
+
+In my reading the strongest evidence on method comes from medicine, outside my three fields. Jeong et al. <Cite n={52} /> paired ten medical language models with their exact base models. They chose the best prompt format for each model separately, and for few-shot runs the best examples too, up to 110 combinations. On medical knowledge questions at zero-shot with greedy decoding, the medical models won 9.0% of comparisons, tied 56.2% and lost 34.8%. With constrained decoding the split was 16.9%, 68.5% and 14.6%. When only the medical model’s prompt was tuned and raw accuracy was compared, the apparent zero-shot win rate rose “from 9.0% to 74.2%”.
+
+The spacecraft-control case shows that a different prompted model can still win. Carrasco et al. <Cite n={5} /> gave the untuned LLaMA-3-8B-Instruct a few-shot chain-of-thought prompt. In one pursuit scenario it missed by 140.68 m on average. Tuned on 50 flights from the rule-based pilot it missed by 29.76 m (29.44 m with 25 flights), against 36.43 m for the pilot itself. A different, hosted model, GPT-3.5 with a one-shot chain-of-thought prompt and no tuning, missed by 21.71 m in the same scenario. The authors rank their tuned model “second only to the Chain of Thought (CoT) approach”. In my reading, the baseline to beat here was a different, hosted model with a chain-of-thought prompt, not the same model prompted harder. The authors attribute part of its edge to lower latency.
+
+### Training loss is not evidence
+
+The 2023 AstroLLaMA paper reported “a 32.5% reduction in perplexity compared to the base LLaMA-2 model” (Nguyen et al. <Cite n={51} />), and that was its only quantitative measure of the model’s language-modelling quality. A year later, when Pan et al. <Cite n={22} /> scored both models on astronomy questions the same way, the tuned model scored 43.5 against 51.3 for its base.
+
+### Prefer a check that runs
+
+Verilog benchmarks compile and simulate the output. The GNC cases fly the controller. Where the field allows it, I would use a check that executes the output and needs no judge.
+
+Where it does not, the check is usually multiple choice, and the astronomy authors are candid about the limit. Pan et al. write that their questions “primarily test the ability of knowledge recall”. de Haan et al. <Cite n={23} /> report in 2026 that “Reasoning modes did not improve scores for most models” on them.
+
+For open answers graded by a model, Szymanski et al. <Cite n={53} /> found a GPT-4 judge agreed with dietitians and clinical psychologists 60% to 68% of the time on overall preference, where the experts agreed with each other 72% to 75%. I found no such calibration study for engineering or physical-science answers.
+
+### Three more comparisons
+
+- **Retrieval.** Give a model without the domain training the same documents at inference. Of the followed cases, I found only ChipNeMo doing so.
+- **A simple baseline.** A study with a NASA Ames co-author tuned GPT-2 with reinforcement learning for aircraft deconfliction and reached 94.8% success. A small neural network trained in the same setup with the same reward, for 100,000 episodes against 20,000, reached 96.1% (Xue et al. <Cite n={17} />).
+- **Retention.** ChipNeMo tracked MMLU and AstroSage-8B tracked six general benchmarks. None of the GNC cases I followed tested it. MeditronFO <Cite n={54} />, a fully open medical recipe, reports that instruction-following scores fell by 17.6 to 31.4 points on four of its six tuned models.
+
+### Count what the test can show
+
+Suppose a tuned model fixes 60 baseline failures on a 600-item test and breaks 24 former successes. The net lift is (60 − 24) ÷ 600 = 6 percentage points, and the 24 are worth reading. Miller <Cite n={55} /> recommends paired analysis for models compared on the same questions and clustered standard errors for related questions, because correlated examples carry less evidence than their count suggests.
+
+Two followed cases show why one number is not enough. NVIDIA’s CraftRTL team found that “nearly 15% of the problems show significant discrepancies between these two checkpoints” of one training run (Liu et al. <Cite n={56} />). And a ranking holds only for the models it includes. The AstroSage-70B paper’s first version <Cite n={57} /> said the model “surpasses all other tested open-weight and proprietary models”. Its second version <Cite n={23} /> scored 119 models, including newer ones, on 3,846 cleaned questions. The model scored 89.0, above every model from the first comparison that it rescored. Three hosted models released after it was finalized scored 88.9 to 89.4, and Gemini 3.0 Flash scored 90.3.
+
+<Heading n={9} />
+
+All figures are the authors’. “Base” is the untuned starting model.
+
+<table className="comparison">
+  <caption>Reported results for eight cases, untuned base → tuned</caption>
+  <thead>
+    <tr><th scope="col">Case</th><th scope="col">Base model and method</th><th scope="col">Check, result and release</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">AstroLLaMA, 2023</th><td data-label="Base model and method">LLaMA-2 7B. Continued pretraining with 4-bit LoRA on abstracts.</td><td data-label="Check, result and release">Multiple choice, base-model scoring: 51.3 → 43.5. Released: weights and data, MIT tags.</td>
+    </tr>
+    <tr>
+      <th scope="row">AstroSage-8B, 2024–25</th><td data-label="Base model and method">Llama-3.1-8B. Continued pretraining, SFT, merge.</td><td data-label="Check, result and release">Multiple choice: 72.9 → 80.9. Released: weights only.</td>
+    </tr>
+    <tr>
+      <th scope="row">ChipNeMo-13B, 2023–24</th><td data-label="Base model and method">LLaMA2-13B. Continued pretraining with a domain-adapted tokenizer; no SFT in this score.</td><td data-label="Check, result and release">Internal multiple choice, four domains: 47.1 → 57.8 (57.7 with the original tokenizer). Released: nothing found.</td>
+    </tr>
+    <tr>
+      <th scope="row">ChipNeMo-70B</th><td data-label="Base model and method">LLaMA2-70B. Same method.</td><td data-label="Check, result and release">VerilogEval-Human, simulated: 30.8 → 27.6; VerilogEval-Machine 51.0 → 53.8. Released: nothing found.</td>
+    </tr>
+    <tr>
+      <th scope="row">CodeV-R1, 2025–26</th><td data-label="Base model and method">Qwen2.5-Coder-7B-Instruct. Distillation, then reinforcement learning.</td><td data-label="Check, result and release">VerilogEval v1-Human, simulated: 31.9 → 69.9. Released: weights and data.</td>
+    </tr>
+    <tr>
+      <th scope="row">Analog circuits, 2025–26</th><td data-label="Base model and method">Qwen2.5-32B-Instruct. SFT with regularization.</td><td data-label="Check, result and release">Multiple choice: 68.92 → 84.59. Released: earlier-version weights; data withheld or under agreement.</td>
+    </tr>
+    <tr>
+      <th scope="row">Spacecraft pursuit, 2025</th><td data-label="Base model and method">LLaMA-3-8B-Instruct. LoRA with DoRA on the last two layers, on pilot logs.</td><td data-label="Check, result and release">Average miss distance in closed loop, one scenario: 140.68 m → 29.76 m. Released: weights and logs, no license.</td>
+    </tr>
+    <tr>
+      <th scope="row">Drone deconfliction, 2026</th><td data-label="Base model and method">Qwen-Math-7B. LoRA SFT; GRPO.</td><td data-label="Check, result and release">Held-out action labels: 27% → 88% with SFT; 53% with GRPO. Released: nothing found.</td>
+    </tr>
+  </tbody>
+</table>
+
+The AstroSage-8B paper labels its 72.9 baseline “Meta-Llama-3.1-8B”. It does not say whether the base or the instruction checkpoint produced that score. Its 80.9 is the 2024 score; the 2026 rescoring on cleaned questions gives 81.9.
+
+Compute varied widely, and the papers count it differently. The spacecraft-pursuit and CFD teams trained on five and four RTX 4090 cards and report no GPU-hours. The AstroSage-8B recipe used 14,872 + 13,738 = 28,610 effective GPU-hours on the Frontier supercomputer (each of an MI250X’s two dies counts as one GPU) for continued pretraining and SFT, which leaves out generating its training questions. Its single-author precursor, cosmosage, reports about 500 + 180 + 300 = 980 A100 GPU-hours for data generation, continued pretraining and SFT. Three evaluators preferred it to Meta’s Llama-3.1-8B-Instruct 75.6% of the time on 15 questions (de Haan <Cite n={36} />).
+
+<Heading n={10} />
+
+<table className="comparison">
+  <caption>Symptoms, reported causes and a first response</caption>
+  <thead>
+    <tr><th scope="col">Symptom</th><th scope="col">Cause reported in the sources</th><th scope="col">What I would try first</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Tuned model scores below its base</th><td data-label="Cause reported in the sources">A small or off-topic SFT set (Pan et al. <Cite n={22} />)</td><td data-label="What I would try first">Score before and after each stage to find where the loss happens</td>
+    </tr>
+    <tr>
+      <th scope="row">Loss and task score disagree</th><td data-label="Cause reported in the sources">A perplexity gain (Nguyen et al. <Cite n={51} />) did not carry to a question benchmark (Pan et al. <Cite n={22} />); validation loss and judged task score diverge after about two epochs (O’Neill et al. <Cite n={49} />)</td><td data-label="What I would try first">Select checkpoints on a held-out task score, not on loss</td>
+    </tr>
+    <tr>
+      <th scope="row">General instruction following drops</th><td data-label="Cause reported in the sources">Continued pretraining of an instruction checkpoint (Jindal et al. <Cite n={26} />)</td><td data-label="What I would try first">Pretrain the base checkpoint; mix in general data; consider a merge</td>
+    </tr>
+    <tr>
+      <th scope="row">More invented answers after tuning on new facts</th><td data-label="Cause reported in the sources">SFT examples the model did not already know “linearly increase the model's tendency to hallucinate” (Gekhman et al. <Cite n={58} />)</td><td data-label="What I would try first">Move changing facts to retrieval; stop early</td>
+    </tr>
+    <tr>
+      <th scope="row">A good score falls after a data fix</th><td data-label="Cause reported in the sources">Test items that give away the method: generated conventions that “trivialize the task” (Woodward et al. <Cite n={44} />)</td><td data-label="What I would try first">Have someone who knows the field read a sample of test items before training; also split by document and date</td>
+    </tr>
+    <tr>
+      <th scope="row">Reward rises, held-out quality does not</th><td data-label="Cause reported in the sources">The verifier can be gamed (Helff et al. <Cite n={59} />)</td><td data-label="What I would try first">Audit high-reward outputs against hidden tests</td>
+    </tr>
+    <tr>
+      <th scope="row">Output format breaks at inference</th><td data-label="Cause reported in the sources">A format different from the one used in training “will usually cause severe, silent performance degradation” (Hugging Face <Cite n={60} />)</td><td data-label="What I would try first">Render one training example and one inference prompt and compare them</td>
+    </tr>
+  </tbody>
+</table>
+
+The first-response column is my advice. The causes are from the cited sources.
+
+<Heading n={11} />
+
+This is a proposal. The sizes and thresholds are starting assumptions.
+
+**The question.** For astrodynamics and space-engineering problems, does tuning an 8B open-weight model add anything over giving the untuned model the same documents?
+
+**Why this field.** I found no followed case in GNC that compares a tuned model with retrieval on a knowledge task, and the pieces for a test exist. APBench <Cite n={61} /> has a public set of 299 questions whose numeric answers are scored within a stated tolerance, so most of the grading needs no judge. Its authors report <Cite n={25} /> that “The majority of model performance is below the 60% threshold”. For a corpus I would use NASA technical reports whose NTRS <Cite n={62} /> records are marked “Public Use Permitted” and arXiv papers under open licenses, filtered record by record. AIAA content stays out.
+
+**Fix the contract.** Build the corpus first. Split it by document and hold out the newest year. Search the corpus for APBench questions and remove matches; APBench embeds a canary string that helps. Write the pass mark before any run.
+
+<table className="comparison">
+  <caption>Five arms of the proposed pilot</caption>
+  <thead>
+    <tr><th scope="col">Arm</th><th scope="col">What changes</th><th scope="col">Question answered</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">A</th><td data-label="What changes">Untuned instruction model, with its own best prompt</td><td data-label="Question answered">How far does prompting get?</td>
+    </tr>
+    <tr>
+      <th scope="row">B</th><td data-label="What changes">A, with retrieval over the corpus</td><td data-label="Question answered">Is the gap a retrieval problem?</td>
+    </tr>
+    <tr>
+      <th scope="row">C</th><td data-label="What changes">LoRA SFT on filtered synthetic questions, generated per extracted fact by an open-weight teacher; no retrieval</td><td data-label="Question answered">Can tuning match B closed-book?</td>
+    </tr>
+    <tr>
+      <th scope="row">D</th><td data-label="What changes">C, with retrieval</td><td data-label="Question answered">Do tuning and retrieval add up?</td>
+    </tr>
+    <tr>
+      <th scope="row">E</th><td data-label="What changes">Tune the base checkpoint on the same data and graft the change onto the instruction model</td><td data-label="Question answered">Does the graft protect instruction following?</td>
+    </tr>
+  </tbody>
+</table>
+
+**Measures.** APBench accuracy with a paired comparison against B. A general instruction-following score for each arm. A hand check of 100 synthetic training items by someone who knows the field. GPU-hours for data generation and for training, reported separately.
+
+**What the test can show.** At 60% accuracy, one arm’s sampling error on 299 questions is √(0.6 × 0.4 ÷ 299) = 2.8 points. The pass mark compares two arms on the same questions. As an assumption, if the arms disagree on 20% of questions and differ by 5 points net, the paired standard error is √((0.20 − 0.05²) ÷ 299) = 2.57 points, and 1.96 × 2.57 = 5.04. A 5-point gain would fall just short of a 95% interval, so at this disagreement rate the interval, not the 5-point floor, is the binding condition. As a starting pass mark I would require C or D to beat B by at least 5 points with a paired 95% interval above zero, and to lose no more than 5 points of instruction following. An inconclusive interval is a reason to add questions.
+
+**Known weaknesses.** APBench’s questions came from open resources that a base model may have seen in pretraining. Its article says the dataset “is intended solely for academic use”, and its dataset card says it is “for evaluating the performance, not for training”. Its Hugging Face tag is MIT, while about half its questions, 147 of 299, come from two textbooks under non-commercial, no-derivatives licenses. I would use it for evaluation only. One benchmark is one benchmark.
+
+**An alternative pilot.** Tune the same model as a controller instead: generate demonstrations for one control problem with a solver, train LoRA at three data sizes, and score in closed loop against the untuned model with a chain-of-thought prompt and against the solver itself. In my reading this follows the path the GNC cases have already taken, and it needs no documents.

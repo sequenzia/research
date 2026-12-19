@@ -332,6 +332,7 @@ figure {margin:36px -10% 32px}
 .figure-art.factory {aspect-ratio:1.55;background-image:url("/art/factory-flow")}
 .figure-art.tuning {aspect-ratio:1.2;background-image:url("/art/tuning-signals")}
 .figure-art.autonomy {aspect-ratio:640/576;background-color:#11111e}
+.figure-art.domains {aspect-ratio:420/358}
 .figure-art:is(.codex,.factory,.tuning)::after {display:none}
 .study :is(figure,figcaption) {margin-inline:0}
 figcaption {margin:13px 8.35% 0;font-size:14px;color:var(--muted);line-height:1.6}
