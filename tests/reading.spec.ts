@@ -154,6 +154,26 @@ test("the Autonomous Research Study is searchable, filterable and saved across s
   await expect(page.locator(".card h3")).toHaveText([title]);
 });
 
+test("the About film loads YouTube only after the reader presses play", async ({page}) => {
+  const embeds: string[] = [];
+  await page.route("https://www.youtube-nocookie.com/**", route => {
+    embeds.push(route.request().url());
+    return route.fulfill({contentType: "text/html", body: "<title>Video player</title>"});
+  });
+  await page.goto("/about");
+  const video = page.locator(".overview-video");
+  await expect(video.locator("iframe")).toHaveCount(0);
+  expect(embeds).toEqual([]);
+  const play = video.getByRole("link", {name: "Play Before the Click"});
+  await play.focus();
+  await page.keyboard.press("Enter");
+  const player = video.getByTitle("Before the Click | What Is Sequenzia Research?");
+  await expect(player).toBeVisible();
+  await expect(player).toBeFocused();
+  await expect.poll(() => embeds).toEqual(["https://www.youtube-nocookie.com/embed/VbzmG08F_4Q?autoplay=1&playsinline=1"]);
+  await expect(video.getByRole("link", {name: "Watch on YouTube"})).toBeVisible();
+});
+
 test("static reading without JavaScript, published routes only", async ({browser, request}) => {
   const page = await browser.newPage({javaScriptEnabled:false});
   for (const path of ["/", "/about", "/saved", ...slugs.map(s=>"/studies/"+s)]) {
@@ -181,6 +201,10 @@ test("static reading without JavaScript, published routes only", async ({browser
     }
     if (path === "/about") {
       await expect(page.getByRole("link", {name: "Stephen Sequenzia"})).toHaveAttribute("href", "https://sequenzia.com/");
+      for (const name of ["Play Before the Click", "Watch on YouTube"]) {
+        await expect(page.getByRole("link", {name})).toHaveAttribute("href", "https://www.youtube.com/watch?v=VbzmG08F_4Q");
+      }
+      await expect(page.locator(".overview-video figcaption")).toContainText("AI-generated video · 1:05");
       await expect(page.locator("#method")).toHaveText("How I publish");
       expect(content).toContain("only from sources anyone can open");
       expect(content).toContain("It reports no tests of my own");

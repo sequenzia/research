@@ -368,6 +368,19 @@ figcaption {margin:13px 8.35% 0;font-size:14px;color:var(--muted);line-height:1.
 .about h1 {margin:20px 0 24px;letter-spacing:-.06em}
 .about h1+p:not(.eyebrow) {font-size:21px;line-height:1.6;letter-spacing:-.018em}
 .about .primary {margin-top:18px}
+.overview-video {margin:30px 0 24px}
+.overview-poster,.overview-video iframe {display:block;position:relative;width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:var(--panel)}
+.overview-poster {overflow:hidden}
+.overview-poster img {display:block;width:100%;height:auto}
+.overview-poster span {
+  position:absolute;inset:auto 0 0;display:flex;align-items:center;gap:13px;padding:10% 4% 4%;
+  background:linear-gradient(transparent,#060511ef);color:white;
+  font:600 clamp(21px,4vw,28px)/1.1 var(--display);letter-spacing:-.04em;
+}
+.overview-poster svg {box-sizing:content-box;padding:13px 12px 13px 14px;background:var(--ink);color:var(--base);border-radius:50%}
+.overview-poster:is(:hover,:focus-visible) svg {background:var(--blue)}
+.overview-video figcaption {display:flex;align-items:center;justify-content:space-between;gap:0 16px;flex-wrap:wrap;margin:5px 0 0;color:var(--text)}
+.overview-video figcaption a {display:inline-flex;align-items:center;gap:4px;min-height:40px}
 
 /* Member area */
 .discussion {border-top:1px solid var(--line);padding-top:35px}
