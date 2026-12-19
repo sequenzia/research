@@ -231,21 +231,53 @@ function tuningSignals() {
     rows.map(row).join("");
 }
 
-export const drawings = ["map", "compact", "workflow", "chat", "bridge", "codex", "codex-routes", "factory", "factory-flow", "tuning", "tuning-signals", "autonomy"] as const;
+function domainLanes() {
+  const text = (x:number,y:number,s:string,size:number,weight=600,anchor="start",extra="") =>
+    `<text x="${x}" y="${y}" font-family="sans-serif" font-size="${size}" font-weight="${weight}" text-anchor="${anchor}" fill="currentColor" stroke="none" ${extra}>${s}</text>`;
+  const columns = [6, 111, 216, 321], width = 93, height = 56, last = columns[3] + width / 2;
+  const lanes: [string, string[][]][] = [
+    ["Astronomy", [["Preprints,", "Wikipedia,", "textbooks"], ["Synthetic", "questions"],
+      ["A grading model;", "8.8M pairs kept"], ["Multiple-choice", "questions"]]],
+    ["Chip design", [["Internal code", "and documents;", "GitHub Verilog"], ["Training text;", "teacher-written", "Verilog"],
+      ["A testbench, for", "the RL subset"], ["Expert questions,", "simulated code"]]],
+    ["Guidance, navigation and control", [["Solvers and", "rule-based", "pilots"], ["Demonstrations"],
+      ["The program that", "generated them"], ["Closed-loop", "simulation"]]],
+  ];
+  const lane = ([name, cells]: [string, string[][]], index: number) => {
+    const y = 48 + index * 86, final = index === lanes.length - 1;
+    return text(10,y-8,name,11,650) + cells.map((lines, column) => {
+      const x = columns[column], top = y + height / 2 + 4 - (lines.length - 1) * 7;
+      // The third column is what vouched for the data, so it carries the fill.
+      return `<rect x="${x}" y="${y}" width="${width}" height="${height}" rx="8" fill="${column === 2 ? "#d7edcf" : white}" stroke-opacity=".4"/>` +
+        lines.map((line, row) => text(x + width / 2, top + row * 14, line, 10, 550, "middle")).join("") +
+        (column < 3 ? path(`M${x + width + 2.5} ${y + height / 2}h7m-4 -4 4 4 -4 4`,1.4) : "");
+    }).join("") + path(`M${last} ${y + height}V${final ? 304 : y + 86}`,1.2,final ? "" : dashed) +
+      (final ? path(`M${last - 4} 299l4 5 4 -5`,1.4) : "");
+  };
+  return ["Raw material", "Made into", "Vouched for by", "Checked by"].map((heading, column) =>
+      text(columns[column] + 4,14,heading,10.5,500,"start",'fill-opacity=".75"')).join("") +
+    lanes.map(lane).join("") +
+    `<rect x="6" y="304" width="408" height="46" rx="8" fill="#d7edcf" stroke-width="1.3"/>` +
+    text(210,323,"The check I recommend: the tuned model against",11,650,"middle") +
+    text(210,339,"its own untuned base, under the same conditions",11,650,"middle");
+}
+
+export const drawings = ["map", "compact", "workflow", "chat", "bridge", "codex", "codex-routes", "factory", "factory-flow", "tuning", "tuning-signals", "autonomy", "domains"] as const;
 export type Drawing = typeof drawings[number];
 
 export function illustration(name: Drawing) {
   if (name === "autonomy") return schedulingSearch();
-  const color = {map:"#204ce0",compact:"#204ce0",codex:"#204ce0","codex-routes":"#204ce0",workflow:"#693cc1",chat:"#007b70",bridge:"#ae551e",factory:"#006589","factory-flow":"#075678",tuning:"#2f6d23","tuning-signals":"#2a6320"}[name];
+  const color = {map:"#204ce0",compact:"#204ce0",codex:"#204ce0","codex-routes":"#204ce0",workflow:"#693cc1",chat:"#007b70",bridge:"#ae551e",factory:"#006589","factory-flow":"#075678",tuning:"#2f6d23","tuning-signals":"#2a6320",domains:"#2a6320"}[name];
   const hero = name === "map" || name === "compact";
   const art = name === "factory-flow" ? factoryFlow() : name === "codex-routes" ? codexRoutes() : name === "tuning-signals" ? tuningSignals() :
+    name === "domains" ? domainLanes() :
     hero ? mapPlate(name === "compact") :
     group("translate(210 10)",group("translate(0 -6) scale(.75 .46)",guideLines(),'opacity=".38"') +
       (name === "workflow" ? orchestration() : name === "chat" ? chat() :
         name === "bridge" ? bridge() : name === "factory" ? factory() : name === "tuning" ? tuning() :
           group("translate(0 -4) scale(.42)",stack())));
   const size = name === "compact" ? "635 474" : hero ? "695 474" : name === "factory-flow" ? "420 355" :
-    name === "codex-routes" ? "420 326" : name === "tuning-signals" ? "420 428" : "420 210";
+    name === "codex-routes" ? "420 326" : name === "tuning-signals" ? "420 428" : name === "domains" ? "420 358" : "420 210";
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size}" color="${color}" stroke="currentColor" fill="none" stroke-linejoin="round">
     <defs>
       <pattern id="hatch" width="3" height="3" patternUnits="userSpaceOnUse">

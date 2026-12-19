@@ -6,12 +6,14 @@ const deepDive = "ai-agent-software-factories";
 const codex = studies.find(study => study.slug === "codex-ecosystem")!;
 const tuning = "fine-tuning-open-weight-models";
 const autonomy = "what-is-autonomous-research";
-const slugs = [tuning, deepDive, codex.slug, autonomy];
+const domains = "fine-tuning-specialized-domains";
+const slugs = [tuning, deepDive, codex.slug, autonomy, domains];
 const facts: Record<string, { reviewed: string; sources: number; tables: number }> = {
   [deepDive]: { reviewed: "December 15, 2026", sources: 78, tables: 6 },
   [tuning]: { reviewed: "December 17, 2026", sources: 100, tables: 24 },
   [codex.slug]: { reviewed: "December 16, 2026", sources: 35, tables: 3 },
   [autonomy]: { reviewed: "December 18, 2026", sources: 12, tables: 2 },
+  [domains]: { reviewed: "December 18, 2026", sources: 62, tables: 9 },
 };
 const excluded = /research-old|august|deprecated|legacy|changelog|mcp-server|research_topics|\.mdx|private draft|validation notes|diagram direction|\/drafts\//i;
 
@@ -219,7 +221,7 @@ test("static reading without JavaScript, published routes only", async ({browser
       expect(link).not.toMatch(/experimental|archive/i);
     }
   }
-  for (const path of ["/studies/draft","/studies/research-topics","/drafts/RESEARCH_TOPICS.md","/drafts/autonomous-research/PLAN.md","/.env.local","/art/invalid"]) {
+  for (const path of ["/studies/draft","/studies/research-topics","/drafts/RESEARCH_TOPICS.md","/drafts/autonomous-research/PLAN.md","/drafts/fine-tuning-specialized-domains.md","/.env.local","/art/invalid"]) {
     expect((await request.get(path)).status(), path).toBe(404);
   }
   await page.close();
@@ -299,6 +301,32 @@ for (const width of [320, 390, 768, 1280]) {
     await expect(page.locator("#ref-5 a")).toHaveAttribute("href", /karpathy\/autoresearch\/blob\/[0-9a-f]{40}\/program\.md/);
   });
 
+  test("specialized domains figure, comparisons and code fit at width " + width, async ({page}) => {
+    await page.setViewportSize({width, height: 800});
+    await page.goto("/studies/" + domains);
+    await page.evaluate(() => document.fonts.ready);
+    await checkWidth(page);
+    const figure = page.locator(".figure-art");
+    await expect(figure).toHaveAttribute("aria-label", /^Where each field’s training data came from/);
+    const art = await page.request.get("/art/domains");
+    expect(art.ok()).toBe(true);
+    expect(art.headers()["content-type"]).toContain("image/svg+xml");
+    const bounds = await figure.boundingBox();
+    expect(bounds!.width / bounds!.height).toBeCloseTo(420 / 358, 2);
+    // The two four-column result tables may scroll inside their own box on a phone.
+    await expect(page.locator(".prose .comparison")).toHaveCount(7);
+    for (const item of await page.locator(".prose .comparison, .figure-art").all()) {
+      expect(await item.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    }
+    await expect(page.locator(".prose aside.note")).toHaveCount(1);
+    const code = page.locator(".prose pre");
+    await expect(code).toHaveCount(1);
+    await expect(code).toHaveAttribute("tabindex", "0");
+    expect(await code.evaluate(el => el.getBoundingClientRect().right <= document.documentElement.clientWidth)).toBe(true);
+    // The companion piece and this one link to each other.
+    await expect(page.locator(".prose a[href^='/studies/" + tuning + "']").first()).toBeVisible();
+  });
+
   test("Fine-tuning Deep Dive code, notes and figure fit at width " + width, async ({page}) => {
     await page.setViewportSize({width, height: 800});
     await page.goto("/studies/" + tuning);
@@ -314,6 +342,7 @@ for (const width of [320, 390, 768, 1280]) {
     await expect(page.locator(".figure-art")).toHaveAttribute("aria-label", /^Choosing a first intervention/);
     expect((await page.request.get("/art/tuning-signals")).status()).toBe(200);
     expect((await page.request.get("/art/tuning")).status()).toBe(200);
+    await expect(page.locator(".prose a[href='/studies/" + domains + "']")).toBeVisible();
   });
 }
 
