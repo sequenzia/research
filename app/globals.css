@@ -77,6 +77,7 @@ svg.lucide {flex:none;stroke-width:1.8}
 [data-art=factory] {--glow:#ff997c;--light:#ffe591}
 [data-art=tuning] {--glow:#63edc2;--light:#e1ff89}
 [data-art=autonomy] {--glow:#60caff;--light:#c1eeff}
+[data-art=domains] {--glow:#ffa1d2;--light:#ffe2a4}
 .feature {
   --blue:var(--glow);
   overflow:hidden;border-bottom:var(--rule);
@@ -105,7 +106,7 @@ svg.lucide {flex:none;stroke-width:1.8}
 /* Keep “open-weight models” together on the second line. */
 [data-art=tuning] h1 em {display:block;width:fit-content}
 @media (min-width:741px) {
-  [data-art=tuning] :is(.cover-copy,.headline) h1 {font-size:min(4.7vw,72px)}
+  :is([data-art=tuning],[data-art=domains]) :is(.cover-copy,.headline) h1 {font-size:min(4.7vw,72px)}
   .feature[data-art=factory] h1 {max-width:8.6em;font-size:min(5.4vw,83px)}
   [data-art=factory] .headline h1 {max-width:8.6em;font-size:min(5.5vw,84px)}
 }
@@ -504,7 +505,7 @@ form button+button {margin-left:20px}
   .study-title .study-mark {grid-area:1/1;margin:48px 0 20px;max-height:280px}
   .headline {padding:0;width:100%}
   .headline h1 {margin-block:13px 16px;font-size:min(10.8vw,60px);max-width:none}
-  [data-art=tuning] h1 {font-size:min(9.4vw,54px)}
+  :is([data-art=tuning],[data-art=domains]) h1 {font-size:min(9.4vw,54px)}
   .question {width:100%;padding-bottom:25px}
   .question p {max-width:none}
   .reading-grid > .study-title::after {grid-row:4/6}
