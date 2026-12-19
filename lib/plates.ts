@@ -262,11 +262,12 @@ function domainLanes() {
     text(210,339,"its own untuned base, under the same conditions",11,650,"middle");
 }
 
-export const drawings = ["map", "compact", "workflow", "chat", "bridge", "codex", "codex-routes", "factory", "factory-flow", "tuning", "tuning-signals", "autonomy", "domains"] as const;
+export const drawings = ["map", "compact", "workflow", "chat", "bridge", "codex", "codex-routes", "factory", "factory-flow", "tuning", "tuning-signals", "autonomy", "domains", "trials"] as const;
 export type Drawing = typeof drawings[number];
 
 export function illustration(name: Drawing) {
   if (name === "autonomy") return schedulingSearch();
+  if (name === "trials") return researchAndEvaluation();
   const color = {map:"#204ce0",compact:"#204ce0",codex:"#204ce0","codex-routes":"#204ce0",workflow:"#693cc1",chat:"#007b70",bridge:"#ae551e",factory:"#006589","factory-flow":"#075678",tuning:"#2f6d23","tuning-signals":"#2a6320",domains:"#2a6320"}[name];
   const hero = name === "map" || name === "compact";
   const art = name === "factory-flow" ? factoryFlow() : name === "codex-routes" ? codexRoutes() : name === "tuning-signals" ? tuningSignals() :
@@ -372,6 +373,56 @@ function schedulingSearch() {
     <text x="113" y="514">Compare on<tspan x="113" dy="28">unseen jobs</tspan></text>
     <text x="320" y="514">Roll out<tspan x="320" dy="28">across the fleet</tspan></text>
     <text x="527" y="514">Measure capacity<tspan x="527" dy="28">recovered</tspan></text>
+  </g>
+</svg>`;
+}
+
+function researchAndEvaluation() {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="778" viewBox="0 0 640 778" role="img" aria-labelledby="title description">
+  <title id="title">Which results can the research agent see?</title>
+  <desc id="description">The research agent proposes one change. A candidate assistant calls a tool and can use its reply to call again. A development grader sends the trace, score and cost back to the researcher. After selection, a separate evaluator compares the frozen original and candidate on fresh projects. Only the owner receives the final comparison.</desc>
+  <defs>
+    <marker id="violet" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M1 1 6 4 1 7" fill="none" stroke="#c2a9ff" stroke-width="1.4"/></marker>
+    <marker id="mint" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M1 1 6 4 1 7" fill="none" stroke="#8de2ce" stroke-width="1.4"/></marker>
+    <pattern id="stripe" width="7" height="7" patternUnits="userSpaceOnUse"><path d="M0 7 7 0" stroke="#ada4cf" opacity=".5"/></pattern>
+  </defs>
+  <rect width="640" height="778" rx="14" fill="#11111e"/>
+  <g font-family="Menlo,monospace" font-size="21" letter-spacing="1">
+    <text x="30" y="44" fill="#c2a9ff">01 / DEVELOPMENT</text>
+    <text x="30" y="548" fill="#8de2ce">02 / INDEPENDENT CHECK</text>
+  </g>
+  <g stroke-width="2.2" fill="none" stroke-linejoin="round">
+    <rect x="32" y="68" width="490" height="76" rx="10" stroke="#c2a9ff" fill="#242039"/>
+    <path d="M277 144 V180" stroke="#c2a9ff" marker-end="url(#violet)"/>
+    <rect x="32" y="184" width="490" height="143" rx="10" stroke="#8373a6" stroke-dasharray="6 5"/>
+    <path d="M197 259h164" stroke="#8de2ce" marker-end="url(#mint)"/>
+    <path d="M361 288H197" stroke="#8de2ce" marker-end="url(#mint)"/>
+    <path d="M277 328 V363" stroke="#c2a9ff" marker-end="url(#violet)"/>
+    <rect x="32" y="367" width="490" height="76" rx="10" stroke="#c2a9ff" fill="#242039"/>
+    <path d="M523 405h49V106h-46" stroke="#c2a9ff" marker-end="url(#violet)"/>
+    <path d="M277 443v28h-83" stroke="#8de2ce"/>
+    <path d="M194 471H16v140h15" stroke="#8de2ce" marker-end="url(#mint)"/>
+    <rect x="35" y="575" width="570" height="82" rx="10" stroke="#8de2ce" fill="#172931"/>
+    <path d="M320 657v38" stroke="#8de2ce" marker-end="url(#mint)"/>
+  </g>
+  <path fill="url(#stripe)" d="M31 503h576v8H31z"/>
+  <g font-family="Arial, sans-serif" fill="#f5f3ff" font-size="24" text-anchor="middle">
+    <text x="277" y="100" font-weight="bold">Research agent</text>
+    <text x="277" y="128" font-size="22">Choose one change</text>
+    <text x="277" y="220" font-size="22" fill="#d1c8e6">One development task</text>
+    <text x="114" y="281" font-weight="bold">Assistant</text>
+    <text x="431" y="281" font-weight="bold">Tool</text>
+    <g fill="#8de2ce" font-size="20">
+      <text x="278" y="251">call</text><text x="278" y="312">reply</text>
+    </g>
+    <text x="277" y="398" font-weight="bold">Grade the answer</text>
+    <text x="277" y="427" font-size="22">Record trace, score and cost</text>
+    <text transform="translate(606 256) rotate(-90)" fill="#c2a9ff" font-size="21">Feedback for the next trial</text>
+    <text x="293" y="492" fill="#8de2ce" font-size="21">If selected, freeze both versions</text>
+    <text x="320" y="608" font-weight="bold">Separate evaluator</text>
+    <text x="320" y="638" font-size="22">Original and candidate on fresh projects</text>
+    <text x="320" y="727" font-weight="bold">Owner decides</text>
+    <text x="320" y="755" font-size="22" fill="#8de2ce">Adopt · Reject · Inconclusive</text>
   </g>
 </svg>`;
 }

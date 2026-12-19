@@ -78,6 +78,7 @@ svg.lucide {flex:none;stroke-width:1.8}
 [data-art=tuning] {--glow:#63edc2;--light:#e1ff89}
 [data-art=autonomy] {--glow:#60caff;--light:#c1eeff}
 [data-art=domains] {--glow:#ffa1d2;--light:#ffe2a4}
+[data-art=trials] {--glow:#64e7c3;--light:#c2fff3}
 .feature {
   --blue:var(--glow);
   overflow:hidden;border-bottom:var(--rule);
@@ -106,7 +107,7 @@ svg.lucide {flex:none;stroke-width:1.8}
 /* Keep “open-weight models” together on the second line. */
 [data-art=tuning] h1 em {display:block;width:fit-content}
 @media (min-width:741px) {
-  :is([data-art=tuning],[data-art=domains]) :is(.cover-copy,.headline) h1 {font-size:min(4.7vw,72px)}
+  :is([data-art=tuning],[data-art=domains],[data-art=trials]) :is(.cover-copy,.headline) h1 {font-size:min(4.7vw,72px)}
   .feature[data-art=factory] h1 {max-width:8.6em;font-size:min(5.4vw,83px)}
   [data-art=factory] .headline h1 {max-width:8.6em;font-size:min(5.5vw,84px)}
 }
@@ -297,6 +298,7 @@ footer a:first-child {margin-right:auto;font-weight:600;color:var(--ink)}
 .prose pre code {font:inherit;background:none;padding:0;overflow-wrap:normal}
 .prose .note {margin:28px 0;padding:2px 22px;background:var(--panel);border-left:3px solid var(--glow);border-radius:0 8px 8px 0}
 .prose sup a,.references a {color:var(--blue)}
+.prose a:not([href^="#"]) {color:var(--blue);text-decoration:underline;text-underline-offset:.18em}
 .prose sup a:hover,.references a:hover {text-decoration:underline}
 /* Match the section numbers in long reports to the two outlines. */
 [data-format="deep-dive"] .outline-nav nav {max-height:calc(100dvh - 76px);overflow-y:auto;padding:5px}
@@ -337,6 +339,7 @@ figure {margin:36px -10% 32px}
 .figure-art.factory {aspect-ratio:1.55;background-image:url("/art/factory-flow")}
 .figure-art.tuning {aspect-ratio:1.2;background-image:url("/art/tuning-signals")}
 .figure-art.autonomy {aspect-ratio:640/576;background-color:#11111e}
+.figure-art.trials {aspect-ratio:640/778;background-color:#11111e}
 .figure-art.domains {aspect-ratio:420/358}
 .figure-art:is(.codex,.factory,.tuning)::after {display:none}
 .study :is(figure,figcaption) {margin-inline:0}
@@ -509,7 +512,7 @@ form button+button {margin-left:20px}
   .study-title .study-mark {grid-area:1/1;margin:48px 0 20px;max-height:280px}
   .headline {padding:0;width:100%}
   .headline h1 {margin-block:13px 16px;font-size:min(10.8vw,60px);max-width:none}
-  :is([data-art=tuning],[data-art=domains]) h1 {font-size:min(9.4vw,54px)}
+  :is([data-art=tuning],[data-art=domains],[data-art=trials]) h1 {font-size:min(9.4vw,54px)}
   .question {width:100%;padding-bottom:25px}
   .question p {max-width:none}
   .reading-grid > .study-title::after {grid-row:4/6}

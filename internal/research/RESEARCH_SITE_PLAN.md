@@ -40,7 +40,7 @@ A program groups pieces along one arc: review, prototype, experiment, video.
 - **Software factories** — Maintained. The Deep Dive is published. No prototype is planned.
 - **Agent platforms** — Maintained. One consolidated piece on the Codex ecosystem.
 - **Fine-tuning** — Active. Two Deep Dives are published: one on mechanics and infrastructure, one on adapting a model to a specialized field. An Experiment comes next.
-- **Autonomous Research** — Active. The introductory Study covers evaluation before experimentation. Next comes a Deep Dive on custom ML models and AI agents, followed by a Study of other engineering disciplines. Platform development belongs in a separate repository.
+- **Autonomous Research** — Active. The introductory Study covers evaluation before experimentation. The Deep Dive follows decisions about custom ML models and AI agents. A Study of other engineering disciplines comes next. Platform development belongs in a separate repository.
 - **Reading queue** — Agents for optimization and decision models. Open one area at a time with a Deep Dive.
 
 Fine-tuning feeds decision models. Prototype and experiment code lives in its own public repositories. This repository only publishes.
@@ -54,6 +54,7 @@ Fine-tuning feeds decision models. Prototype and experiment code lives in its ow
 - [x] **Fine-tuning Deep Dive** — Validate the existing draft and publish it.
 - [x] **Autonomous Research introduction** — Open the program with “What is autonomous research?” under `sr-007`.
 - [x] **Fine-tuning for specialized domains** — Publish a second Deep Dive under `sr-008` that follows astronomy, chip design and guidance, navigation and control.
+- [x] **Autonomous R&D** — Publish the Deep Dive on custom ML models and AI agents under `sr-009`.
 - [ ] **Fine-tuning Experiment** — Compare an untuned model with LoRA-tuned ones, starting from one of the pilots the two Deep Dives propose. Run small models locally and larger ones on rented GPUs.
 - [ ] **Video pilot** — Make an explainer for the software factories Deep Dive. Teasers and full video editions follow.
 

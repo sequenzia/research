@@ -7,6 +7,10 @@ export const prints: Partial<Record<Study["art"], { highlight: string; alt: stri
     highlight: "autonomous",
     alt: "An engineer watches a scanner light up one gold cube on a circular track of blue cubes.",
   },
+  trials: {
+    highlight: "Autonomous R&D",
+    alt: "An engineer watches three paths of light branch through prisms. A gold beam reaches a sensor on the right.",
+  },
   domains: {
     highlight: "Fine-tuning",
     alt: "An engineer moves one gold slider, lighting up a few connections in a violet neural network.",

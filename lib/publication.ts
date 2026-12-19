@@ -5,11 +5,13 @@ import Factories from "@/content/published/ai-agent-software-factories.mdx";
 import FineTuning from "@/content/published/fine-tuning-open-weight-models.mdx";
 import AutonomousResearch from "@/content/published/what-is-autonomous-research.mdx";
 import SpecializedDomains from "@/content/published/fine-tuning-specialized-domains.mdx";
+import AutonomousRD from "@/content/published/autonomous-rd-for-custom-models-and-agents.mdx";
 import { retiredIds, studies } from "./catalog";
 
 export const bodies: Record<string, ComponentType<MDXProps>> = {
   "sr-001": Codex, "sr-005": Factories, "sr-006": FineTuning,
   "sr-007": AutonomousResearch, "sr-008": SpecializedDomains,
+  "sr-009": AutonomousRD,
 };
 
 const ids = new Set(studies.map(s => s.id));

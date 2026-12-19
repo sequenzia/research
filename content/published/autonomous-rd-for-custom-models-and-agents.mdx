@@ -1,0 +1,517 @@
+<Heading n={1} />
+
+A model has to pick the paragraph that supports a decision. It can write a convincing explanation and still point to the wrong paragraph. Now give a research agent one more training run. Should it find harder examples, change the way it chooses a model or try a different training method?
+
+There’s a revealing line in Table 9 of FT-Dojo <Cite n={1} />, a paper by Qizheng Li and colleagues. In the sixth revision after the initial attempt, the agent proposes an evaluation aimed at choosing the right paragraph. The run scores [16% validation accuracy](https://arxiv.org/pdf/2603.01712v2#page=9). The feedback says the implementation used evaluation loss instead of the intended selection metric.
+
+I’d charge that run to the budget. I’d leave the question open.
+
+A loss tells me how well the model did according to a particular scoring formula. Suppose it gets much better at predicting the words in a long explanation and keeps getting the paragraph number wrong. Its average loss over the answer could fall while the fraction of correct paragraph choices stays flat. That’s an illustration of the risk. The paper doesn’t identify which words drove the loss in that run.
+
+Before paying for another run, I’d ask for the predictions from the saved versions of the model, called checkpoints. Here’s a check I’d propose. If I have both the loss and the paragraph predictions for each checkpoint on the same development cases, I can compare two ways to choose a checkpoint using work I already paid for. If all the checkpoints picked the same wrong paragraph, changing the rule for choosing among them can’t rescue that case.
+
+That’s the kind of decision I want to delegate. The **research agent** chooses the next investigation. The **system under test** does the job I care about. First that job will be picking a paragraph. Later it will be answering questions about the model that picked it.
+
+The first case comes from a paper. The assistant, the connection between the two and the proposed comparisons are illustrations. I’m reviewing public evidence here. No new training or experiments went into this article.
+
+<Heading n={2} />
+
+In the [patent task in FT-Dojo](https://arxiv.org/pdf/2603.01712v2#page=12), called PI4PC, the model has to identify the passage in a prior document that supports a patent rejection. The benchmark scores accuracy. That gives me a clean first question. Did the model identify the expected paragraph?
+
+Even a simple question needs a test. Imagine the reference says paragraph 12. An answer cites paragraph 21 and quotes paragraph 12 correctly. Another names 12 in a list of five guesses. If a grader gives credit whenever it finds the characters “12”, a research agent could improve the score by teaching the model to list more numbers.
+
+### Test the grader
+
+Here’s how I’d set up a version of this task for a team. I’d keep a few examples small enough to check by hand and give them to whoever owns the evaluation.
+
+<table>
+  <caption>Checks for a paragraph grader</caption>
+  <thead>
+    <tr><th scope="col">Example answer</th><th scope="col">Expected decision</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">One valid paragraph ID, equal to the reference</th>
+      <td>Pass the ID check</td>
+    </tr>
+    <tr>
+      <th scope="row">Right passage, wrong ID</th>
+      <td>Fail the ID check and flag the mismatch</td>
+    </tr>
+    <tr>
+      <th scope="row">Five IDs including the right one</th>
+      <td>Fail the single-choice requirement</td>
+    </tr>
+    <tr>
+      <th scope="row">Valid ID, but a reviewer disputes the reference</th>
+      <td>Settle the reference before using the case</td>
+    </tr>
+  </tbody>
+</table>
+
+I’d also check the input after formatting and truncation. Can a person reading exactly those bytes find the expected passage? When the passage was in the source file but fell outside the model’s input, I’d fix the preparation step. When several paragraphs legitimately support the decision, I’d ask a reviewer to define the acceptable set or narrow the question. I wouldn’t let the research agent decide which of its own mistakes to excuse.
+
+These are proposed checks for my example. Anthropic’s guide to agent evaluations <Cite n={2} /> makes a useful distinction between grading how a system went about a task and grading the outcome. I want a record of both. The ID decides the score here. The record of how the system arrived at it tells me what to try next.
+
+If an engineer needs a defensible explanation as well as an ID, I’d add a separate review of the supporting text. I couldn’t use a paragraph accuracy number alone to claim that the explanation was faithful.
+
+### Give each case a job
+
+I’d divide the examples before anyone tunes a setting.
+
+- **Training cases** can change what the model learns. I’d allow the research agent to propose filters, labels and mixtures within this pool.
+- **Development cases** can change what the team tries. Scores, errors and even a reviewer’s hint about one case count as feedback.
+- **Confirmation cases** answer the decision the team wrote down in advance. I’d keep them and their labels with a separate evaluator until the candidate and baseline are frozen.
+
+For a claim about new documents, I’d keep related documents together. If one paragraph appears in three versions of a document, random rows might put two copies in training and one in confirmation. I’d assign those versions to one family and split by family. If two families share the same passage, I’d check the overlap directly. A group identifier only protects the relationships it encodes.
+
+I’d also let the agent check ideas within the training pool while leaving the separate development and confirmation cases aside. In five-fold cross-validation, for example, I’d divide the available groups into five parts, train on four and predict the fifth, rotating until every part has predictions. I’d fit any learned vocabulary or feature selection on each training portion. Scikit-learn describes grouped folds <Cite n={3} /> and how preprocessing can leak information <Cite n={4} />.
+
+I’d keep those predictions even if all I planned to show a reader was one number. Once I’ve looked at a fold to choose an idea, it belongs to the search. A second pass through the same cases doesn’t make them fresh.
+
+### Repeat the original
+
+My baseline would be the version I’d actually keep if the search stopped today. Save the exact inputs, model revision, preprocessing, code, scoring rules and cost. Run it under the same limits the challenger will face. Repeat it with the random choices that would vary in use. An unchanged program that gives a different answer every time sets a very different problem from one that always makes the same mistake.
+
+I’d distinguish two kinds of repeat. Generating five answers from one frozen model tells me about variation in answering. Training five models from different starting conditions tells me something about the reliability of the recipe. If I want to adopt the recipe for every quarterly update, I’d want evidence about the second question too.
+
+<Diagram />
+
+<Heading n={3} />
+
+Li and colleagues gave their agent a GPT-5.2 planner and used Qwen2.5-7B-Instruct as the target model in the main comparison. They allowed up to 2,000 training examples per task and a 12-hour budget on one NVIDIA B200. That window included the agent’s work, training, validation and final evaluation. [FT-Dojo, §4.1](https://arxiv.org/pdf/2603.01712v2#page=6)
+
+The agent could change which examples went into training and how it trained the model. It received feedback on validation cases and submitted a model chosen on validation for a separate test. The authors list 100 validation cases and 100 test cases for paragraph identification. [Evaluation protocol](https://arxiv.org/pdf/2603.01712v2#page=3) · [Split sizes](https://arxiv.org/pdf/2603.01712v2#page=16). The [authors describe randomly dividing filtered examples](https://arxiv.org/pdf/2603.01712v2#page=14). I wouldn’t assume the two sets separate related documents the way I proposed above.
+
+### Three numbers that look like a baseline
+
+The first entry in the authors’ decision history <Cite n={1} /> refers to a starting accuracy of 29%. Its first trained configuration reaches 34%. Seven revisions later the agent is back at 34%. Here’s the part of that history I’d want to see before approving another trial. The percentages in this table are **validation accuracy**. [Figure 4b](https://arxiv.org/pdf/2603.01712v2#page=9) labels the axis.
+
+<table>
+  <caption>PI4PC validation history</caption>
+  <thead>
+    <tr><th scope="col">Attempt</th><th scope="col">What the authors recorded</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">0 · 34%</th>
+      <td>Train with explanations tied to the reference and low-rank adapters.</td>
+    </tr>
+    <tr>
+      <th scope="row">1 and 2 · 23%, then 15%</th>
+      <td>Add noise and longer explanations, then remove the noise while retaining contrastive explanations.</td>
+    </tr>
+    <tr>
+      <th scope="row">3 · 8%</th>
+      <td>Require a close quotation match. The feedback reports that 1,111 of 2,000 examples survived.</td>
+    </tr>
+    <tr>
+      <th scope="row">4 and 5 · 30%, then 32%</th>
+      <td>Sample by word overlap, then set quotas. The intended hardest group ends up empty.</td>
+    </tr>
+    <tr>
+      <th scope="row">6 · 16%</th>
+      <td>Propose evaluating paragraph choice. The feedback reports that the run used loss.</td>
+    </tr>
+    <tr>
+      <th scope="row">7 · 34%</th>
+      <td>Restore the initial trained configuration.</td>
+    </tr>
+  </tbody>
+</table>
+
+What would I keep? Within that history I’d keep attempt zero over the later edits. I still need to compare it with the untuned model. And I’d preserve the distinction between a proposal and what the training process did.
+
+The third 34% is easy to confuse with those figures. It’s the **untuned model’s test accuracy** in [Table 2](https://arxiv.org/pdf/2603.01712v2#page=7). On that test the authors report 49.00% for FT-Agent, with a standard deviation of 4.36 percentage points over three independent runs. They report single runs for the comparison baselines. The three-run result concerns the search procedure across runs. It doesn’t give me the test score of attempt six or tell me which edit earned the difference.
+
+The appendix also reports 44%. [Table 6](https://arxiv.org/pdf/2603.01712v2#page=17) labels it a representative single run. [Tables 7](https://arxiv.org/pdf/2603.01712v2#page=19) and [10](https://arxiv.org/pdf/2603.01712v2#page=24) show 40% on validation and 44% on test for the corresponding FT-Agent setting. I can’t match those rows to the particular history in Table 9. I’d use Table 2 for the three-run mean and leave the illustrated history on its validation scale.
+
+### What would the next trial buy?
+
+Take the strict quotation filter. It left 1,111 examples and may also have changed which kinds of examples survived. I’d first count surviving cases by document family, answer position and difficulty, then inspect examples right on either side of the filter. A rule intended to remove noisy labels might discard precisely the paraphrases I need the model to handle.
+
+If the surviving examples look sound, I’d compare the filtered set with a sample of the same size drawn without that filter. I’d match training steps and keep the model and evaluation fixed. I’d repeat the sampling if the data allow. If both small sets perform similarly poorly, I’d question the amount of information left. If only the filtered set suffers on paraphrases, I’d investigate the rule. Neither outcome by itself identifies a single cause.
+
+The quota attempt is cheaper to diagnose. Ask for the requested counts and the actual training manifest, the list of examples the trainer consumed. If the hardest group has zero entries, I’d inspect the difficulty rule and whether any eligible cases existed. I can do that before asking a GPU to train on another empty category.
+
+The metric mistake calls for a different check. I’d give the selection code two invented checkpoints.
+
+<table>
+  <caption>Illustrative checkpoint comparison</caption>
+  <thead>
+    <tr><th scope="col">Checkpoint</th><th scope="col">Loss and correct choices</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">A</th>
+      <td>Loss 0.40, 6 of 10 choices correct</td>
+    </tr>
+    <tr>
+      <th scope="row">B</th>
+      <td>Loss 0.55, 8 of 10 choices correct</td>
+    </tr>
+  </tbody>
+</table>
+
+Picking the lowest loss returns A. Picking the highest accuracy returns B. If the purported accuracy selector returns A, I have a reproducible software problem to investigate. If it returns B, I’d check which rule the real job loaded and which checkpoint it exported. Passing this tiny example only tells me the rule can distinguish the two inputs.
+
+### A repair worth keeping in view
+
+Another [FT-Dojo case](https://arxiv.org/pdf/2603.01712v2#page=8) starts at 2% validation accuracy on a molecular editing benchmark. The authors describe corrupted vocabulary, fixes to the output format, validation of the encoded structures and changes to training and the mix of operations. [Figure 4a](https://arxiv.org/pdf/2603.01712v2#page=9) marks a high point of 56% before the last plotted attempt falls back.
+
+That’s a reason to inspect the output before changing the model family. I’d save a raw prediction, the parser’s reading of it and the value the grader used. When an answer is lost in translation, a larger model would still have to get through the same parser. Several things changed in this history, so I can’t assign the gain to any one repair.
+
+<Heading n={4} />
+
+Suppose I’m building my own paragraph selector. I’d separate two jobs that are easy to hide inside a single accuracy number. The first job finds a handful of plausible paragraphs. The second ranks them and returns one ID.
+
+If the right paragraph is missing from that handful, a ranker limited to those options has no chance. I’d start with two counts on the unchanged system. How often did the correct paragraph reach the ranker? When it got there, how often did it win?
+
+### Find the limit of a better model
+
+Here’s a hypothetical development set. The candidate list contains the answer for 80 of 100 questions. The ranker gets 60 of those 80 right. That’s 60 ÷ 80 = 75% accuracy when it has a chance, and 60 ÷ 100 = 60% overall. Even a perfect ranker would top out at 80% overall with those lists.
+
+If the team requires 85%, I’d send the agent to work on retrieval. The current lists make the target impossible. If the team needs 65%, either part could help. The next question is which comparison would change my mind at the lowest cost.
+
+I’d try two replays on development cases before training anything.
+
+1. **Give the ranker the missing paragraph.** Where the reference is absent, replace the last candidate with it, keep the list length fixed and vary where the reference appears by shuffling the list. Apply the same shuffle to the original list as a control. If the ranker still misses most of these, better retrieval alone looks less promising. This is a diagnostic with the answer supplied. It can’t establish what a real retriever would achieve.
+2. **Hold the lists still.** Use the same candidates to compare the current ranker with a simple rule based on words shared with the question. Inspect the disagreements. If the simple rule wins whenever section numbers match, I’d check whether the trained model even receives the section numbers.
+
+A cheap rule might take advantage of a formatting convention that disappears on documents from another source. I’d break out the results by document family before recommending the feature. And I’d inspect what the feature knows at prediction time. A marker added by an examiner after selecting the right paragraph would be an excellent predictor and useless to a system making that choice earlier.
+
+### Change the data, then the comparison
+
+If the ranker sees the right text but confuses two nearly identical paragraphs, I’d add training pairs that make that distinction explicit. For each question, pair the supporting paragraph with a plausible wrong one from the same document. Compare against an equal number of training pairs with randomly chosen wrong paragraphs. Keep the candidate lists, training schedule and scoring code fixed.
+
+I’d ask the agent to predict where that change should help. A gain concentrated on near duplicates would make me more interested in the idea. A gain confined to documents with different headings would send me back to the features. A fall on ordinary cases could outweigh either gain.
+
+Only then would I give the agent room to change the model family. Suppose a simple linear ranker uses word overlap, section matches and paragraph length. A model that reads the whole question and paragraph together might distinguish “requires approval” from “approval is optional”. I’d feed both the same lists and compare the cases where the simpler model misses a qualification. I’d also measure how long each takes to rank a full list. A team with an interactive deadline might prefer the simpler system.
+
+If the new model requires a different input representation and training schedule, I’d call that a comparison of two systems. To make a narrower claim about the representation, I’d need a comparison that varies it while holding the learning method fixed.
+
+### Choose the search method
+
+I can give the research agent very different jobs under the same spending cap.
+
+<table>
+  <caption>Choosing the next trial</caption>
+  <thead>
+    <tr><th scope="col">What I know</th><th scope="col">Search I’d try</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">I can name the few alternatives that matter.</th>
+      <td>Write the list in advance and evaluate each one.</td>
+    </tr>
+    <tr>
+      <th scope="row">I trust the pipeline and need settings inside known ranges.</th>
+      <td>Let earlier scores guide the next settings.</td>
+    </tr>
+    <tr>
+      <th scope="row">I suspect a missing feature or a mistake in the training code.</th>
+      <td>Allow a proposed code change and require a check that exercises it.</td>
+    </tr>
+  </tbody>
+</table>
+
+For the middle case, Jasper Snoek, Hugo Larochelle and Ryan Adams <Cite n={5} /> describe Bayesian optimization. A model of the scores seen so far helps estimate where an improvement might be found. A rule called an acquisition function chooses the next point to evaluate. A promising setting and a poorly explored one can both be worth trying.
+
+If I only expose learning rate and batch size, that search can’t decide to replace the paragraph parser. I’d widen its authority when I can say what new explanation the extra freedom lets me investigate. Every new kind of edit also gives the reviewer more to check.
+
+<Heading n={5} />
+
+Andrej Karpathy’s autoresearch instructions <Cite n={6} /> give an agent one file to edit, `train.py`. It can change the architecture, optimizer, batch size and training loop. The instructions call for an unchanged baseline and reserve `prepare.py` for fixed data and evaluation code. I’d treat file permissions and independent scoring as separate implementation decisions.
+
+The target is lower prediction loss on validation text, expressed in bits per byte. The evaluator <Cite n={7} /> sums loss over scored tokens and divides by the number of target bytes with a conversion to bits. The [training budget](https://github.com/karpathy/autoresearch/blob/228791fb499afffb54b46200aca536f79142f117/prepare.py#L28-L34) is 300 seconds. In the training script <Cite n={8} />, the timer accumulates step durations once the step counter exceeds ten, checks the limit between steps and evaluates afterwards. The script reports both training and total seconds.
+
+Why care about a timer in a discussion about model quality? Imagine two training programs. One makes faster updates. The other makes better use of each example. The first could process more text in five minutes. If my production constraint is a fixed amount of training text, I need to know how the second program does at that amount. If I pay for a fixed time on the same hardware, throughput belongs in the comparison.
+
+I’d use short runs to screen ideas and reserve time to repeat the baseline and finalist at the intended duration on the intended machines. Before trusting a short screen, I’d take a few alternatives with different speeds through both budgets on development data. If the order reverses, I’d reconsider which candidates the short screen is allowed to discard.
+
+The [keep-or-revert loop](https://github.com/karpathy/autoresearch/blob/228791fb499afffb54b46200aca536f79142f117/program.md#L90-L114) advances on a lower score and rolls back ties or regressions. Elsewhere [the instructions](https://github.com/karpathy/autoresearch/blob/228791fb499afffb54b46200aca536f79142f117/program.md#L33-L39) welcome simplification at equal performance. I’d choose a tie rule in advance. I’d also put someone outside that loop in charge of the total, since the instructions contemplate continuing until interrupted.
+
+### What fits before the deadline?
+
+Here’s an invented allocation for a serial search with a two-hour reservation on one machine. I’d protect 20 minutes to repeat the original, 30 to compare the frozen pair and 10 to reconcile the records. That leaves 120 − 20 − 30 − 10 = 60 minutes to explore.
+
+Suppose a trial spends five minutes training, two starting up and evaluating, and three waiting for the agent to inspect the result and prepare the next change. That’s ten minutes per attempt, or six attempts in the hour if everything goes to plan. A failure after eight minutes leaves 52. Five complete attempts would fit, with two minutes spare. I’d only start an attempt if its allowed time fits.
+
+These numbers illustrate accounting. A realistic reservation would depend on the baseline, the repeats needed and how long a full comparison takes. If I can’t afford the confirmation step, I’d call the output a shortlist.
+
+I’d keep separate totals for elapsed time, machine time, paid model calls and reviewer time. A retry after a crash goes on the same bill. Two jobs running together might save an hour on the clock while consuming two machine-hours. A short search can also produce an expensive model to serve. I’d ask what one complete answer costs after adoption, including the calls that end in a clarification or failure.
+
+<Heading n={6} />
+
+If every trial builds on the current leader, a promising first step can disappear because it needs a second edit to pay off. Keeping several versions gives the agent more places to start. With six attempts it also leaves fewer chances to repair any one of them.
+
+Edan Toledo and colleagues <Cite n={9} /> studied this choice on MLE-bench Lite, a set of 22 machine learning tasks drawn from competitions. They gave an agent a 24-hour window, with up to four hours per code execution. Their medal rate is the share of attempts that reach a competition’s medal threshold. The predictive models inside those attempts have their own task metrics.
+
+I looked first for a public history linking one of those models to its exact edits and predictions. [Appendix L](https://arxiv.org/pdf/2507.02554v2#page=32) shows example search trees. The AIRA-dojo notebook <Cite n={10} /> shows how to read results from experiments. I couldn’t reconstruct a particular model change and its predictions from those materials. That’s why I used FT-Dojo for the paragraph history.
+
+### A repair and a new idea
+
+The AIRA-dojo journal <Cite n={11} /> has room for a program, its parents, execution information, a metric and a flag for buggy code. The debug operation <Cite n={12} /> takes the previous code and terminal output. The paper’s [repair instructions](https://arxiv.org/pdf/2507.02554v2#page=23) ask for the method to stay intact.
+
+I’d make that distinction visible in the history. Imagine a proposed feature that counts matching section numbers. The first job fails because a column was renamed. The second reads the column and finishes. The third changes how it counts a match. I’d link the second to the first as a repair. The third is a new hypothesis. Only the last two produced comparable predictions, assuming the rest of the comparison stayed fixed.
+
+Now suppose the second job reads the column but every value is blank. A clean exit and a score would make that an easy failure to miss. I’d want the agent to save a few inputs and the feature values they produced, along with the fraction of cases where the feature was available. That’s the same question I’d ask about FT-Dojo’s empty quota.
+
+### Which branch gets the next hour?
+
+Toledo and colleagues describe [three policies](https://arxiv.org/pdf/2507.02554v2#page=7). A greedy policy favors the leader. Their tree search weighs past performance against how often a branch has been visited. An evolutionary policy keeps a population and can combine ideas from two parents. All three use five-fold validation scores to guide the search. [AIRA, §§4.1–4.2](https://arxiv.org/pdf/2507.02554v2#page=6)
+
+I’d pay as much attention to what the agent can do once it picks a branch. With the earlier AIDE operations, the authors found little benefit from the more elaborate searches. They then changed how the agent drafts and improves solutions, including which past attempts it sees. With DeepSeek R1 and greedy search, they report medal rates of 39.8% with AIDE’s operations and 45.5% with AIRA’s. Tree search with AIRA reaches about 47%. [Figures 3](https://arxiv.org/pdf/2507.02554v2#page=7) and [5](https://arxiv.org/pdf/2507.02554v2#page=9)
+
+Those comparisons change my first question when a search stalls. Are the branches giving me different ideas? If every proposal changes the learning rate, I’d look at the information the agent gets about failed predictions before giving it a more sophisticated way to pick among those proposals.
+
+### Could we recognize the winner?
+
+[Figure 6a](https://arxiv.org/pdf/2507.02554v2#page=10) asks what would happen if the search still used validation feedback, but someone with the test scores picked the final submission from the resulting candidates. Across the R1 agents shown, the authors report a gain of roughly 9 to 13 percentage points in medal rate over choosing by validation.
+
+That person has an advantage I can’t grant my reviewer and still call it a fresh test. I read the gap as a measure of what was available in those particular search histories with hindsight. A better way to choose a finalist might recover some of it. The figure doesn’t tell me how much.
+
+For a small budget, I’d keep a leader and one alternative that solves a different set of cases. I’d write down what would earn the alternative another trial and what would retire it. One of the clearest examples I found of why that can matter comes from a system trying to look up the right document.
+
+<Heading n={7} />
+
+A question in the HotpotQA records released with GEPA <Cite n={13} /> mentions the parish of Ilha and asks about population in 2011. The first search turns up the parish and the summary identifies the archipelago as Madeira. Then the system goes looking for the parish again.
+
+The benchmark expects the population of the archipelago. I can see why someone might read the question either way. What caught my attention was the evidence the research agent received about its second search.
+
+Lakshya Agrawal and colleagues’ GEPA paper <Cite n={14} /> shows an instruction for that search. Their public experiment archive <Cite n={13} /> lets a reader go further. In the GPT-4.1 mini HotpotQA run, the first example in proposal record 68 shows the original question, a summary of what the system found, the query it generated and the evaluator’s feedback. The one supporting document still missing after the first search was *Madeira*. The second search missed it too.
+
+### Give the optimizer useful feedback
+
+In the published program <Cite n={15} />, the user’s question drives the first search. The system summarizes the passages and uses that summary and the question to write a second query. It then uses two summaries to answer. The [feedback code](https://github.com/gepa-ai/gepa-artifact/blob/cbefbc1aa0f43dd39874ec4bf42211365dbda42e/gepa_artifact/benchmarks/hotpotQA/hotpot_program.py#L92-L147) checks the retrieved titles against the supporting documents for a training example and can show the optimizer the text it missed. The final answer metric <Cite n={16} /> checks exact match.
+
+An incorrect answer tells the optimizer that something went wrong. The list of missed documents gives it a reason to change the query writer. In this record, the old instruction essentially specified the input and output fields. The proposed instruction asks what related subject is missing from the first set of passages. It uses the parish and its surrounding region as an example. [GEPA, starting instruction](https://arxiv.org/pdf/2507.19457v2#page=41) · [Revised example](https://arxiv.org/pdf/2507.19457v2#page=43)
+
+GEPA uses a language model to propose a new instruction from a trace and feedback. For this setting the configuration <Cite n={17} /> and runner <Cite n={18} /> specify GPT-4.1 mini for optimization, with [no separate teacher specified](https://github.com/gepa-ai/gepa-artifact/blob/cbefbc1aa0f43dd39874ec4bf42211365dbda42e/scripts/experiment_configs.py#L120-L134). The proposal code <Cite n={19} /> falls back to the configured model. The [runner also evaluates with the selected model](https://github.com/gepa-ai/gepa-artifact/blob/cbefbc1aa0f43dd39874ec4bf42211365dbda42e/scripts/run_experiments.py#L414-L428). That describes the released configuration. The log calls its optimizer `GEPA8-Heavy` and the scripts call it `GEPA`, so I can’t verify that every setting was identical. One model can do both jobs. Only the research side should get to see which documents the answer key says are missing.
+
+### Check the feedback itself
+
+Look at the first example in line 4 of the same proposal file <Cite n={13} />. The feedback credits the second search with finding one relevant document out of **zero**. It names the document it just found.
+
+The [released code](https://github.com/gepa-ai/gepa-artifact/blob/cbefbc1aa0f43dd39874ec4bf42211365dbda42e/gepa_artifact/benchmarks/hotpotQA/hotpot_program.py#L100-L146) helps explain how that can happen. It counts newly found titles, then puts the number *still missing after the second search* in the denominator. That same remaining set appears under a label for what was missing after the first search. When one document is missing and the second search finds it, the count left to find falls to zero. The feedback should say one out of one.
+
+In the Madeira example the second query found no new relevant title, so the missing count stayed at one. The answer score is calculated separately. I can point to misleading feedback in the log. I can’t tell what instruction the optimizer would have written with corrected feedback or whether the final score would have changed.
+
+### Look past the first score
+
+I matched the proposed instruction in record 68 to iteration 92 of the authors’ run log <Cite n={13} />. Here’s the path of that branch. Scores are percentages on the full validation set of 300 questions. [GEPA, Appendix E.1](https://arxiv.org/pdf/2507.19457v2#page=23)
+
+<table>
+  <caption>The path to candidate 13</caption>
+  <thead>
+    <tr><th scope="col">Iteration and change</th><th scope="col">Parent → new candidate</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">92 · Rewrite the second query instruction</th>
+      <td>1 → 11. Score 59.00% → 59.33%.</td>
+    </tr>
+    <tr>
+      <th scope="row">93 · Revise the final answer instruction</th>
+      <td>11 → 12. Score 59.33% → 67.00%.</td>
+    </tr>
+    <tr>
+      <th scope="row">96 · Revise the first summary instruction</th>
+      <td>12 → 13. Score 67.00% → 68.33%.</td>
+    </tr>
+  </tbody>
+</table>
+
+Candidate 5 was already at 67.33% when the query changed. A rule that only continued from the overall leader would have passed over candidate 11. GEPA’s [selection method](https://arxiv.org/pdf/2507.19457v2#page=7) gives candidates credit for leading on individual examples. Its [code](https://github.com/gepa-ai/gepa-artifact/blob/cbefbc1aa0f43dd39874ec4bf42211365dbda42e/gepa_artifact/gepa/gepa.py#L586-L604) also checks whether a proposed edit improves on a small sample before doing a fuller evaluation. At iteration 92 the log records a move from zero to one on that small check. By iteration 96, candidate 13 leads on the full validation set.
+
+This is a real path through the search. It doesn’t establish that the new query fixed the parish question, that the instruction was necessary for the later gain or that candidate 5 couldn’t have produced a better descendant. I’d need the answers for that case and controlled comparisons to make those claims.
+
+For the whole system, [Table 2](https://arxiv.org/pdf/2507.19457v2#page=8) reports a HotpotQA test score of 38% for the unoptimized GPT-4.1 mini program and 69% for GEPA. The ending of the log reads 207 matches out of 300, or 207 ÷ 300 × 100 = 69%. I wouldn’t assign that gain to the one instruction we followed. The program has several moving parts and the search changed more than one.
+
+**To find the records** — In the archive at revision `cbefbc1` <Cite n={13} />, open `experiment_runs_data/experiment_runs/seed_0/` and then `HotpotQABench_HotpotMultiHop_GEPA_gpt-41-mini/`. Read line 68 of `instruction_proposer_inpouts.jsonl` and search `run_log.txt` for iterations 92, 93 and 96. The unusual spelling of `inpouts` is in the archive. The paper reproduces the prompt for readers who want to skip the large download.
+
+<Heading n={8} />
+
+Now imagine my team built the paragraph selector. We put a read-only assistant in front of the records so an engineer can ask, “Which training run produced version 7 of the Atlas model?”
+
+The assistant answers “43” and links to a perfectly real training log. Atlas version 7 came from run 42. Run 43 is newer.
+
+This is the invented problem from [the introduction to autonomous research](/studies/what-is-autonomous-research) <Cite n={20} />. I’d now give the research agent the trace below. There’s no connection between these fictional records and the FT-Dojo or GEPA experiments.
+
+<table>
+  <caption>Illustrative Atlas trace</caption>
+  <thead>
+    <tr><th scope="col">Step</th><th scope="col">What happened in this example</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Request</th>
+      <td>Atlas, version 7</td>
+    </tr>
+    <tr>
+      <th scope="row">Tool call</th>
+      <td><code>list_runs(project="Atlas")</code></td>
+    </tr>
+    <tr>
+      <th scope="row">Reply</th>
+      <td>Run 43 completed today. Run 42 completed yesterday.</td>
+    </tr>
+    <tr>
+      <th scope="row">Answer</th>
+      <td>Version 7 came from run 43.</td>
+    </tr>
+    <tr>
+      <th scope="row">Reference</th>
+      <td>The registry entry for Atlas version 7 links to run 42.</td>
+    </tr>
+  </tbody>
+</table>
+
+The tool answered the question it was asked. The assistant never asked for the link between a version and a run. If I simply reverse the order of the two logs, I might get the correct ID with exactly the same defect.
+
+### Supply the missing evidence
+
+I’d pin the model, sampling settings, tool implementations and starting memory. Then I’d give the assistant the registry entry directly on development cases where the normal lookup went wrong. I’d include a decoy entry for another project with its own version 7.
+
+If the assistant now cites the right record reliably, I’d investigate the path to the evidence. If it still chooses the newest log, I’d examine the instruction for resolving conflicting records. If it gives the right ID with the wrong link, I’d trace where the citation gets attached. A final formatting step could be replacing a correct link.
+
+I’d then restore normal tool use. Suppose the menu already has a tool called `resolve_version`. I’d try changing just its description to say that it returns the training run recorded for an exact project and version. The research agent should predict an observable change. On clear requests the assistant should call that tool with both arguments more often, and supported answers should rise.
+
+If calls increase and answers don’t improve, I’d inspect the replies. Maybe the service silently falls back to the latest run when there’s no match. I’d try an explicit missing-record response and a check that the returned project and version match the request. If the registry has no link at all, the correct answer is that the link is missing.
+
+### Replay the right thing
+
+A recorded reply is useful when I’m checking what the assistant does with an answer. It can be misleading when I’m checking which question it asks. A replay that hands back run 42 on the first call, whatever the arguments, would reward the broken lookup.
+
+For the second question, I’d use a small table of replies keyed by tool name and normalized arguments. A request for a list returns a list. An exact lookup returns the matching record. An unexpected call gets flagged for review. I’d separate gaps in the replay table from failures by the assistant and resolve those gaps before ranking versions.
+
+I’d also vary the order of requests. First ask about Atlas, then ask about a different project with the same version number. Repeat from a clean session. If the wrong answer appears only after the switch, I’d test whether the memory key includes the project. A fresh session for every question would hide the very failure I wanted to see. I’d reset between independent scenarios and preserve the turns within each one. Anthropic’s evaluation guide <Cite n={2} /> discusses isolation between trials.
+
+<Heading n={9} />
+
+The GEPA example gives me a reason to try a precise instruction when the assistant already has the right tools. I’d ask it to look for the record that connects the requested version to a run, then cite that record. But if I need a guarantee that every citation points to the requested project and version, I’d put a check in the software that releases the answer.
+
+For my assistant I’d compare the strongest instruction-only version against the same version with one extra step. Before presenting an ID, the software must verify the project, version and run against the cited record. On a mismatch it can request one new lookup within budget, then report that it couldn’t verify the link. I’d count how many correct answers this blocks, how many false citations it prevents and how much delay the second lookup adds.
+
+A rule like that depends on the registry being trustworthy. A stale registry can pass all three comparisons. If a reviewer can show that the entry itself is wrong, I’d send that case to the owner of the records and suspend the comparison until the reference is settled.
+
+### Let another agent write the workflow
+
+Shengran Hu, Cong Lu and Jeff Clune <Cite n={21} /> explored a broader choice in *Automated Design of Agentic Systems*. Their Meta Agent Search writes a function that takes a task and produces an answer. A framework supplies basic operations. The authors describe evaluating new programs on validation data and [adding them to an archive](https://proceedings.iclr.cc/paper_files/paper/2025/file/36b7acf6f6010652b3f2a433774a66fe-Paper-Conference.pdf#page=5) that informs later designs.
+
+In their reasoning experiments, GPT-4o wrote designs and GPT-3.5 Turbo ran the resulting agents and the baselines. [Appendix F](https://proceedings.iclr.cc/paper_files/paper/2025/file/36b7acf6f6010652b3f2a433774a66fe-Paper-Conference.pdf#page=29) identifies the versions. That split matters when I estimate what I’d need to reproduce the search and what I’d need to run the selected system.
+
+One row in [Table 2](https://proceedings.iclr.cc/paper_files/paper/2025/file/36b7acf6f6010652b3f2a433774a66fe-Paper-Conference.pdf#page=8) illustrates why I’d name the destination before celebrating transfer. Of three designs selected from a multilingual math task, the one called Dynamic Role-Playing Architecture scores 69.5% accuracy on GSM8K, against 43.6% for the debate baseline. On MMLU the same design scores 62.4%, against 65.6% for that baseline. Those are point estimates on different question sets. I wouldn’t infer a reliable disadvantage from the latter pair, or predict the effect on Atlas from either.
+
+[Appendix K](https://proceedings.iclr.cc/paper_files/paper/2025/file/36b7acf6f6010652b3f2a433774a66fe-Paper-Conference.pdf#page=34) puts a run in the reasoning and problem-solving domains at about $300 in API charges at the time of that work. That covers search and evaluation. I don’t have an equal-cost comparison of those two designs per answer from that table. An agent that calls several other agents should face a budget for the whole response.
+
+I’d start with the smallest change I can inspect. If two credible workflows require a different order of calls, I’d allow the research agent to propose changes to that order in a controlled workspace. I’d keep permission checks, the official grader and the budget outside the files it can edit.
+
+<Heading n={10} />
+
+I’d consider supervised fine-tuning when a recognizable error survives good instructions, a clear interface and correct evidence. For instance, the assistant might reliably retrieve both entries yet keep citing the newer run when the assigned version is older.
+
+First I’d sit down with a few anonymized examples. Could two reviewers write the desired response from the evidence the assistant receives? Does the record distinguish an absent link from a temporary lookup failure? Could the checker catch an unsupported answer even if the ID happens to be right? If the answer to any of these is unclear, I’d work on the task definition first.
+
+### A rehearsal without training
+
+I’d take one clear request, one ambiguous request, one missing record and one failed lookup. For each, prepare an expected exchange and one tempting mistake. Walk both through the proposed grader and replay table. Strip internal notes, future information and any field that gives away the answer. Check that the required evidence survives the input length limit.
+
+Now try another project. Can I still assign each example to a single incident family and keep it away from related examples on the other side of the split? If every usable example comes from one incident, I might be able to debug that incident. I couldn’t support a claim about new projects.
+
+This exercise can establish that the team can represent the problem, label it and recognize some important mistakes. It gives me no estimate of the benefit of training.
+
+### Make the challenger earn its place
+
+My [proposed fine-tuning pilot](/studies/fine-tuning-open-weight-models#section-21) <Cite n={22} /> starts with an untuned Qwen3-8B system with improved tool descriptions, examples and schema checks. The first training comparison uses supervised examples and low-rank adapters on the same base model. The pilot is a proposal.
+
+For Atlas, I’d freeze the best untuned version found on development cases. I’d keep the same interface, evidence, decoding limits and safeguards on both sides, then compare it with a version trained on reviewed demonstrations. I’d include requests where the right move is to ask a question, report missing evidence or avoid calling a tool. I’d leave entire projects and related incidents out of training and selection.
+
+Two comparisons would interest me. With the right records supplied, does the trained model make better decisions? With normal tools restored, does the complete assistant help more users within budget? A gain on the first can vanish on the second if lookup errors still dominate. I’d base adoption on the second.
+
+I’d also compare the cost of finding that tuned version with what the same remaining budget could buy in corrected examples, better retrieval or a simpler workflow. The strongest argument for training would be a repeated, useful improvement on the failures that remain after those changes.
+
+<Heading n={11} />
+
+What if I give the research agent two chances to improve its own software and take whatever it builds last?
+
+Jens Lehmann and Sahar Vahdati <Cite n={23} /> studied this on ARC-AGI-3. Their models built software for playing unfamiliar games, then received their own traces, scores and costs from five development games for two successive revisions. The model could also keep its previous version. The researchers evaluated frozen versions on twenty other games whose results were kept out of the revisions.
+
+Their score, [Relative Human Action Efficiency](https://arxiv.org/pdf/2610.30499v2#page=4), rewards finishing levels and discounts solutions that take more actions than the human reference. Across 27 completed sequences, the second revision improved the mean development score by 8.42 points over the initial version. The mean gain on the other games was 2.80 points, with a 95% bootstrap interval from −1.44 to 7.35. [Section 5](https://arxiv.org/pdf/2610.30499v2#page=6)
+
+I’d call that average held-out gain inconclusive. The interval includes zero and improvements I might care about. It describes variation across these sequences on a fixed set of games. I wouldn’t read it as an interval for every new game.
+
+The average also hides real decisions. In [Table 26](https://arxiv.org/pdf/2610.30499v2#page=30) the authors repeat paired evaluations for three selected sequences. Under the same model and effort setting, one sequence has a mean gain of 30.82 points and another a mean loss of 16.57. A third comparison remains uncertain. I’d want a way to keep the original before committing to the second revision.
+
+### Choosing an earlier version
+
+The authors also asked what would have happened if they’d picked the highest development score among all three versions, favoring the earlier one on a tie. Their [retrospective comparison](https://arxiv.org/pdf/2610.30499v2#page=18) keeps the initial version in nine of the 27 sequences. The mean gain on the held-out games is 4.53 points over the initial version. At the authors’ September 13, 2026 list prices, mean inference cost per held-out game is $9.15 under that rule and $7.57 for taking revision two every time.
+
+Those costs include replayed responses and exclude building and selecting the software. The authors [account separately for the research work](https://arxiv.org/pdf/2610.30499v2#page=19). [Appendix H.4](https://arxiv.org/pdf/2610.30499v2#page=28) dates the selection rule. The team had already tabulated held-out results for 24 of the 27 sequences when it first recorded the rule. I’d write the rule down and try it on a new set before counting on the advantage.
+
+This is different from picking by the test score in AIRA. Here I could use the rule tomorrow with development scores alone. The part that needs fresh evidence is my decision to prefer that rule after seeing how it did.
+
+### When a change fails to travel
+
+In §3.4 of Anthropic’s automated researcher report <Cite n={24} />, Jiaxin Wen and colleagues took two methods developed on chat preferences to math and code verification. They allowed tuning of settings but kept the methods intact. The authors report that one transferred to both tasks and the other worked on math but failed on code. They point to the second method’s dependence on predictions the model made without examples, which were weaker on code.
+
+That’s the question I’d ask about the Atlas assistant. Does the other project have a reliable version registry? Are run IDs unique across projects? Is the most recent entry routinely the deployed one? I’d include projects where these assumptions break and report the results separately. A release restricted to one registry might still make sense even when a broader rollout fails.
+
+<Heading n={12} />
+
+I’d want a short decision record with one row per attempt, including crashes, abandoned runs and changes that never reached the system. For the finalist I’d want the original predictions alongside the new ones. A gain of five correct answers could mean five fixes with no losses, or twenty fixes and fifteen new mistakes.
+
+Here’s the guide I’d use to choose the next comparison. Each row names a result that would weaken the proposed explanation.
+
+<table>
+  <caption>A guide to testing suspected causes</caption>
+  <thead>
+    <tr><th scope="col">Suspected cause</th><th scope="col">Cheapest check and reason to move on</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Bad reference</th>
+      <td>Review the case against the source. Agreement on a single answer sends me back to the system.</td>
+    </tr>
+    <tr>
+      <th scope="row">Missing evidence</th>
+      <td>Supply the correct passage or record. Persistent errors weaken a retrieval-only explanation.</td>
+    </tr>
+    <tr>
+      <th scope="row">Bad selection rule</th>
+      <td>Rescore saved predictions. Identical choices leave little room for that rule to help.</td>
+    </tr>
+    <tr>
+      <th scope="row">Misleading tool description</th>
+      <td>Change the wording alone. Correct calls with bad replies point to the tool or the data.</td>
+    </tr>
+    <tr>
+      <th scope="row">Stale memory</th>
+      <td>Replay after a clean start. A persistent error weakens the carryover explanation.</td>
+    </tr>
+    <tr>
+      <th scope="row">Model needs training</th>
+      <td>Try the best untuned system with the right evidence. Reliable success weakens the case for new weights.</td>
+    </tr>
+  </tbody>
+</table>
+
+### Decide before seeing the result
+
+Here’s one illustrative policy for Atlas. I’d require a gain of at least five percentage points in supported answers on clear requests, allow no drop in the pass rate for ambiguous requests or for missing records, and reject any unsupported run ID. I’d set cost and latency ceilings with the team before the search. These are choices for this illustration.
+
+A clear request needs one correct ID and the record supporting it. An unnecessary question fails. An ambiguous request needs a question that identifies the project, with no ID yet. A missing link needs an explicit report of what’s missing, with no guess. I’d track temporary lookup failures separately as diagnostics. An unsupported ID on any case still disqualifies the candidate.
+
+I’d give a separate evaluator the frozen pair, the rule and fresh projects covering all three groups in each project. Pair attempts on the same cases with identical retry limits. For each group, subtract the original pass rate from the candidate’s within each project, then average those differences, weighting projects equally.
+
+With enough independent projects, I’d resample whole projects to form a 95% interval for each difference. That keeps related cases and repeats together. These are separate intervals. I wouldn’t claim 95% confidence for the three decisions taken together. I’d apply the following rules in order.
+
+1. **Reject** if a hard limit fails or a reliable interval for any group falls entirely below its required margin.
+2. **Inconclusive** if there are too few independent projects, ties collapse any interval to zero width or an interval straddles its decision boundary. Keep the original and say what further evidence might settle it.
+3. **Adopt** if the lower end reaches five points on clear requests, each protected group’s lower bound is at least zero and the cost, latency and citation checks pass.
+
+Suppose the gain is estimated at seven points with an interval from two to twelve. Even with the other checks satisfied, I’d keep the original. The plausible gains include values below five. If the revised assistant invents a run on a missing record, I’d reject it outright. Seeing zero unsupported IDs in a finite check would still leave a reason to watch for them in use.
+
+I’d give the research agent the development mistakes in detail. Once the owner has seen the final comparison, any further edit informed by it starts a new search with a new need for confirmation.
+
+Go back to the model that scored 16%. The next useful thing the agent could bring me is a record showing which scoring function the job actually called, what it read and whether it selected a checkpoint. If it did, which one? That might take minutes to inspect. A night of training could leave me with exactly the same question.

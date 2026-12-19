@@ -7,13 +7,15 @@ const codex = studies.find(study => study.slug === "codex-ecosystem")!;
 const tuning = "fine-tuning-open-weight-models";
 const autonomy = "what-is-autonomous-research";
 const domains = "fine-tuning-specialized-domains";
-const slugs = [tuning, deepDive, codex.slug, autonomy, domains];
+const trials = "autonomous-rd-for-custom-models-and-agents";
+const slugs = [tuning, deepDive, codex.slug, autonomy, domains, trials];
 const facts: Record<string, { reviewed: string; sources: number; tables: number }> = {
   [deepDive]: { reviewed: "December 15, 2026", sources: 78, tables: 6 },
   [tuning]: { reviewed: "December 17, 2026", sources: 100, tables: 24 },
   [codex.slug]: { reviewed: "December 16, 2026", sources: 35, tables: 3 },
   [autonomy]: { reviewed: "December 18, 2026", sources: 12, tables: 2 },
   [domains]: { reviewed: "December 18, 2026", sources: 62, tables: 9 },
+  [trials]: { reviewed: "December 18, 2026", sources: 24, tables: 7 },
 };
 const excluded = /research-old|august|deprecated|legacy|changelog|mcp-server|research_topics|\.mdx|private draft|validation notes|diagram direction|\/drafts\//i;
 
@@ -167,8 +169,9 @@ test("static reading without JavaScript, published routes only", async ({browser
     expect(content+" "+metadata).not.toMatch(excluded);
     // The Codex piece reports that Agent Builder shut down and cites its migration page.
     if (path !== "/studies/" + codex.slug) expect(content+" "+metadata).not.toMatch(/agent builder/i);
-    // The Deep Dive describes an experimental backend and a repository archive.
-    if (path !== "/studies/" + deepDive) expect(content).not.toMatch(/experimental|archive/i);
+    // Software Factories discusses an experimental backend. Both pieces cite public archives.
+    if (path !== "/studies/" + deepDive) expect(content).not.toMatch(/experimental/i);
+    if (path !== "/studies/" + deepDive && path !== "/studies/" + trials) expect(content).not.toMatch(/archive/i);
     if (path === "/") {
       await expect(page.locator(".feature a")).toHaveAttribute("href", "/studies/" + tuning);
       await expectCompleteLibrary(page);
@@ -228,7 +231,7 @@ test("static reading without JavaScript, published routes only", async ({browser
       expect(link).not.toMatch(/experimental|archive/i);
     }
   }
-  for (const path of ["/studies/draft","/studies/research-topics","/drafts/RESEARCH_TOPICS.md","/drafts/autonomous-research/PLAN.md","/drafts/fine-tuning-specialized-domains.md","/.env.local","/art/invalid"]) {
+  for (const path of ["/studies/draft","/studies/research-topics","/drafts/RESEARCH_TOPICS.md","/drafts/autonomous-research/PLAN.md","/drafts/autonomous-research/rd-preview.html","/drafts/autonomous-research/platform-02.md","/drafts/fine-tuning-specialized-domains.md","/.env.local","/art/invalid"]) {
     expect((await request.get(path)).status(), path).toBe(404);
   }
   await page.close();
@@ -311,6 +314,26 @@ for (const width of [320, 390, 768, 1280]) {
     await expect(page).toHaveURL(/#ref-5$/);
     await expect(page.locator("#ref-5")).toBeInViewport();
     await expect(page.locator("#ref-5 a")).toHaveAttribute("href", /karpathy\/autoresearch\/blob\/[0-9a-f]{40}\/program\.md/);
+  });
+
+  test("custom models and agents links, evidence and figure at width " + width, async ({page}) => {
+    await page.setViewportSize({width, height:800});
+    await page.goto("/studies/" + trials);
+    await page.evaluate(() => document.fonts.ready);
+    await checkWidth(page);
+    const figure = page.locator(".figure-art");
+    await expect(figure).toHaveAccessibleName(/A separate evaluator compares the frozen candidate/);
+    const bounds = await figure.boundingBox();
+    expect(bounds!.width / bounds!.height).toBeCloseTo(640 / 778, 2);
+    const art = await page.request.get("/art/trials");
+    expect(art.headers()["content-type"]).toContain("image/svg+xml");
+    expect(await art.text()).toContain('viewBox="0 0 640 778"');
+    for (const table of await page.locator(".prose table").all()) {
+      expect(await table.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    }
+    await expect(page.locator('.prose a[href="/studies/' + autonomy + '"]')).toBeVisible();
+    await expect(page.locator('.prose a[href="/studies/' + tuning + '#section-21"]')).toBeVisible();
+    await expect(page.locator("#ref-13 a")).toHaveAttribute("href", /gepa-ai\/gepa-artifact\/blob\/[0-9a-f]{40}\/experiment_runs_data\.tar\.gz$/);
   });
 
   test("specialized domains figure, comparisons and code fit at width " + width, async ({page}) => {
