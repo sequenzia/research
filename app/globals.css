@@ -154,7 +154,9 @@ svg.lucide {flex:none;stroke-width:1.8}
 .filters :is(button,select) {font:510 14px var(--sans);color:var(--text);min-height:36px;padding-inline:17px;border:var(--rule);border-radius:32px}
 .filters :is(button,select):hover {border-color:var(--blue)}
 .filters button[aria-pressed=true] {background:#29213f;color:#d1bcff;border-color:#795bad}
-.filters select {margin-left:auto;background:var(--base);padding-inline:13px 8px}
+.format-filter {position:relative;display:flex;align-items:center;margin-left:auto}
+.filters select {appearance:none;cursor:pointer;background:var(--base);padding-inline-end:38px}
+.format-filter svg {position:absolute;right:13px;color:var(--text);pointer-events:none}
 #library-title {scroll-margin-top:48px}
 .grid {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:40px clamp(18px,1.65vw,25px)}
 @media (min-width:1151px) {
@@ -491,7 +493,8 @@ form button+button {margin-left:20px}
   .search kbd {display:none}
   .filters {margin:16px 0 22px}
   .filters button {flex:auto;min-height:38px;padding:0 8px;font-size:13px}
-  .filters select {width:100%;font-size:16px;min-height:42px}
+  .format-filter,.filters select {width:100%}
+  .filters select {font-size:16px;min-height:42px}
   .pagination {gap:2px;margin-top:32px;padding-top:18px;font-size:13px}
   .pagination button {min-width:clamp(32px,9vw,42px);min-height:42px;padding:0 3px}
   .pagination button span {display:none}

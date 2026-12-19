@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { ArrowUpRight, ChevronLeft, ChevronRight, Search, X } from "lucide-react";
+import { ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 import {
   formats, libraryResults, pageNumbers, studies, STUDIES_PER_PAGE, type LibraryView, type Study,
 } from "@/lib/catalog";
@@ -136,11 +136,14 @@ export function Library({ savedOnly = false }: { savedOnly?: boolean }) {
       {savedOnly && <p className="hint">Bookmarks stay in this browser. You can save studies without signing in.</p>}
       {all.length > 0 && <div className="filters" role="group" aria-label="Filter research">
         {["", ...tags].map(t => <button key={t} aria-pressed={tag === t} onClick={() => filter(query, t === tag ? "" : t)}>{t || "All topics"}</button>)}
-        {publishedFormats.length > 1 && <select aria-label="Filter by format" value={format}
-          onChange={e => filter(query, tag, publishedFormats.find(f => f === e.target.value) ?? "")}>
-          <option value="">All formats</option>
-          {publishedFormats.map(f => <option key={f} value={f}>{formats[f]}</option>)}
-        </select>}
+        {publishedFormats.length > 1 && <span className="format-filter">
+          <select aria-label="Filter by format" value={format}
+            onChange={e => filter(query, tag, publishedFormats.find(f => f === e.target.value) ?? "")}>
+            <option value="">All formats</option>
+            {publishedFormats.map(f => <option key={f} value={f}>{formats[f]}</option>)}
+          </select>
+          <ChevronDown size={16} aria-hidden="true"/>
+        </span>}
       </div>}
       <span className="sr" role="status">
         {total} {total === 1 ? "study" : "studies"} found{pages > 1 && `, page ${current} of ${pages}`}
